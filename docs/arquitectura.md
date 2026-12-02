@@ -764,9 +764,9 @@ antes de cada entrega.
 - La lista de deseos solo se lee si «Detalles de juegos» del perfil está en
   Público; con el perfil cerrado Steam responde una lista vacía y no hay forma
   de distinguirlo de no tener nada apuntado (se avisa de las dos cosas a la vez).
-  El canje contra la API real está comprobado desde aquí para `GetItems`, pero
-  `GetWishlist` solo se ha podido probar con perfiles sin lista: la primera
-  ejecución en el Mac es la que confirma que llegan los juegos.
+  Por lo demás está **comprobado en producción** desde el 1 de diciembre de 2026:
+  `GetWishlist` devuelve los juegos y `/deseos` los enseña con la fecha que da
+  Steam («sale en 2027», «Por confirmarse», «Próximamente»).
 - Nadie avisa cuando sale un juego de la lista de deseos: hay que preguntar
   («¿qué me sale pronto?») o mirar `/deseos`. El dato ya está en
   `wishlist.json`, así que el aviso sería cosa de `notify.py`.

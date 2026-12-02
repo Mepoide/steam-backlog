@@ -159,7 +159,7 @@ async def on_recientes(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 async def on_deseos(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     raw = _args(context).strip()
-    limit = min(max(int(raw), 1), 30) if raw.isdigit() else commands.WISHLIST_LIMIT
+    limit = min(max(int(raw), 1), commands.MAX_WISHLIST) if raw.isdigit() else commands.WISHLIST_LIMIT
     await _send(update, lambda: commands.cmd_deseos(commands.load_store(), limit), context)
 
 

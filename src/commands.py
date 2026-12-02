@@ -565,6 +565,7 @@ def cmd_recientes(store: Store, limit: int = 10) -> Reply:
 
 
 WISHLIST_LIMIT = 15
+MAX_WISHLIST = 30  # tope de «/deseos <n>»: más no cabe cómodo en un mensaje
 NO_WISHLIST = ("No tengo tu lista de deseos: ejecuta wishlist.py (o espera al job diario). "
                "Steam solo la comparte si «Detalles de juegos» de tu perfil está en Público.")
 
@@ -603,6 +604,19 @@ def _wish_line(entry: dict) -> str:
     return f"{entry.get('name') or entry['appid']} — " + " · ".join(parts)
 
 
+def _cut_note(total: int, cut_coming: int, cut_out: int, limit: int) -> str:
+    """Lo que no cabe se dice, y con cómo verlo.
+
+    Con muchos juegos por salir, la sección «Ya a la venta» desaparecía entera sin
+    avisar: solo la cuenta de la cabecera lo dejaba deducir."""
+    rest = " y ".join(p for p in (f"{cut_coming} más por salir" if cut_coming else "",
+                                  f"{cut_out} ya a la venta" if cut_out else "") if p)
+    if not rest:
+        return ""
+    more = min(total, MAX_WISHLIST)
+    return f"…y {rest}" + (f": /deseos {more}" if more > limit else ".")
+
+
 def cmd_deseos(store: Store, limit: int = WISHLIST_LIMIT, upcoming: bool = False) -> Reply:
     """La lista de deseos: primero lo que aún no ha salido, por fecha de salida."""
     if not store.wishlist:
@@ -615,14 +629,17 @@ def cmd_deseos(store: Store, limit: int = WISHLIST_LIMIT, upcoming: bool = False
             return Reply(f"De los {len(store.wishlist)} juegos de tu lista de deseos ya han "
                          "salido todos.")
         out = []
+    top_coming, top_out = coming[:limit], out[:max(limit - len(coming), 0)]
     blocks, shown = [], []
-    for title, entries in (("Por salir:", coming[:limit]),
-                           ("Ya a la venta:", out[:max(limit - len(coming), 0)])):
+    for title, entries in (("Por salir:", top_coming), ("Ya a la venta:", top_out)):
         if not entries:
             continue
         blocks.append(title + "\n" + "\n".join(f"{i}. {_wish_line(e)}"
                                                for i, e in enumerate(entries, 1)))
         shown += [(e["appid"], e.get("name") or e["appid"]) for e in entries]
+    if note := _cut_note(len(store.wishlist), len(coming) - len(top_coming),
+                         len(out) - len(top_out), limit):
+        blocks.append(note)
     head = f"Tu lista de deseos ({len(store.wishlist)} juegos, {len(coming)} por salir)"
     return Reply(head + "\n\n" + "\n\n".join(blocks), shown=shown,
                  photos=_photos(store, shown, numbered=False))
