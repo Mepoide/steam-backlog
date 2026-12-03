@@ -670,7 +670,7 @@ biblioteca y viven en `data/` (ignorado), nunca en el repositorio público.
 
 ## 6. Pruebas
 
-`pytest` (unos 250 tests) sin red:
+`pytest` (unos 260 tests) sin red:
 
 - **Fuentes:** respuestas grabadas en `tests/fixtures/`. Las de la lista de
   deseos son respuestas **reales** de `GetItems` con varios appids a la vez:
@@ -715,12 +715,16 @@ antes de cada entrega.
 - La lista de deseos solo se lee si «Detalles de juegos» del perfil está en
   Público; con el perfil cerrado Steam responde una lista vacía y no hay forma
   de distinguirlo de no tener nada apuntado (se avisa de las dos cosas a la vez).
-  El canje contra la API real está comprobado desde aquí para `GetItems`, pero
-  `GetWishlist` solo se ha podido probar con perfiles sin lista: la primera
-  ejecución en el Mac es la que confirma que llegan los juegos.
+  Por lo demás está **comprobado en producción** desde el 1 de diciembre de 2026:
+  `GetWishlist` devuelve los juegos y `/deseos` los enseña con la fecha que da
+  Steam («sale en 2027», «Por confirmarse», «Próximamente»).
 - Nadie avisa cuando sale un juego de la lista de deseos: hay que preguntar
   («¿qué me sale pronto?») o mirar `/deseos`. El dato ya está en
   `wishlist.json`, así que el aviso sería cosa de `notify.py`.
+- De un juego que no está ni en la biblioteca ni en la lista de deseos, el bot
+  solo sabe decir que no lo encuentra: «¿me conviene el Conan Exiles?» se queda
+  sin respuesta aunque la tienda daría sus tags y haya un perfil de gusto con el
+  que compararlos.
 - La memoria de la conversación vive en RAM y se pierde al reiniciar el bot.
 - Las opiniones («me gustan») no se guardan como tales: solo influyen a través
   del estado. Podrían guardarse en la columna `notas`.
