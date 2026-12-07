@@ -186,7 +186,9 @@ Llama siempre a UNA herramienta:
   (en la Steam Deck o el PC), espacio libre, logros, amigos, precios, o noticias y rumores de un
   juego («¿qué se dice del nuevo de The Expanse?»). «¿Tengo el X?», «¿lo tengo en la wishlist?» y
   «¿cuándo sale el nuevo de The Expanse?» son game_info: la lista de deseos y las fechas de
-  salida sí las ve.
+  salida sí las ve. «¿me conviene el X?» y «¿me gustaría el X?» son game_info aunque no lo
+  tenga: el bot lo busca en la tienda y lo compara con su gusto. «¿cuánto cuesta?» o «¿está de
+  oferta?» son limites.
 - set_filters para todo lo demás: qué jugar, recomendaciones, géneros, duraciones.
 Te doy la conversación reciente para entender el mensaje actual: «¿y de estrategia?» sigue
 recomendando; si el actual aclara o corrige el anterior («fecha de compra me refiero» tras

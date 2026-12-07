@@ -287,3 +287,11 @@ def test_write_verdict_empty_raises_and_is_recorded_as_verdict():
     with pytest.raises(LLMError):
         write_verdict("x", "Rust", assessment(), client=FakeClient([SimpleNamespace(type="text", text=" ")]))
     assert '"kind": "verdict"' in usage.PATH.read_text()
+
+
+def test_parse_system_sends_me_conviene_to_game_info_but_prices_to_limites():
+    c = FakeClient(tool_use({}))
+    parse_request("x", KNOWN, client=c)
+    flat = " ".join(c.kwargs["system"].split())
+    assert "«¿me conviene el X?» y «¿me gustaría el X?» son game_info aunque no lo tenga" in flat
+    assert "«¿cuánto cuesta?» o «¿está de oferta?» son limites" in flat

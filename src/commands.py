@@ -153,8 +153,9 @@ def cmd_limites() -> Reply:
         "anuncie Steam, no lo que se cuente de él.\n\n"
         "Sí veo tu biblioteca (propia y familiar), tu lista de deseos con sus fechas de salida, "
         "tus horas y fechas, y de cada juego su duración, reseñas, tags, si va en Steam Deck y "
-        "si está en acceso anticipado. Prueba «¿el Solasta II va en la Deck?», «¿qué me sale "
-        "pronto?» o «algo corto para la Deck»."
+        "si está en acceso anticipado; y de un juego que no tienes, si encaja con tu gusto. "
+        "Prueba «¿el Solasta II va en la Deck?», «¿qué me sale pronto?», «algo corto para la "
+        "Deck» o «¿me conviene el Conan Exiles?»."
     )
 
 

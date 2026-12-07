@@ -863,3 +863,7 @@ def test_owned_or_several_games_do_not_ask_the_store():
               llm=fake_llm(request=real_llm.Request(kind="game", games=["Hades II"])))
     free_text(store(), "¿y estos?", find=find,
               llm=fake_llm(request=real_llm.Request(kind="game", games=["Hades", "zzzz"])))
+
+
+def test_limites_says_it_can_judge_a_game_you_do_not_have():
+    assert "de un juego que no tienes, si encaja con tu gusto" in cmd_limites().text
