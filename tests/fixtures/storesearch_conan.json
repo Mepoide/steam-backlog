@@ -1,0 +1,80 @@
+{
+ "total": 4,
+ "items": [
+  {
+   "type": "app",
+   "name": "Conan Exiles Enhanced",
+   "id": 440900,
+   "price": {
+    "currency": "EUR",
+    "initial": 3999,
+    "final": 1999
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/440900/374a2283e9154beb85ba88850578e1cbf1d1c169/capsule_231x87.jpg?t=1794495825",
+   "metascore": "",
+   "platforms": {
+    "windows": true,
+    "mac": false,
+    "linux": false
+   },
+   "streamingvideo": false,
+   "controller_support": "full"
+  },
+  {
+   "type": "app",
+   "name": "Conan Exiles Enhanced: Isle of Siptah",
+   "id": 1206200,
+   "price": {
+    "currency": "EUR",
+    "initial": 1999,
+    "final": 1399
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1206200/capsule_231x87.jpg?t=1783101408",
+   "metascore": "",
+   "platforms": {
+    "windows": true,
+    "mac": false,
+    "linux": false
+   },
+   "streamingvideo": false
+  },
+  {
+   "type": "app",
+   "name": "Conan Exiles Enhanced - Architects of Argos Pack",
+   "id": 1265640,
+   "price": {
+    "currency": "EUR",
+    "initial": 999,
+    "final": 699
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1265640/capsule_231x87.jpg?t=1777994251",
+   "metascore": "",
+   "platforms": {
+    "windows": true,
+    "mac": false,
+    "linux": false
+   },
+   "streamingvideo": false,
+   "controller_support": "full"
+  },
+  {
+   "type": "app",
+   "name": "Conan Exiles Enhanced - People of the Dragon Pack",
+   "id": 1668110,
+   "price": {
+    "currency": "EUR",
+    "initial": 999,
+    "final": 699
+   },
+   "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1668110/capsule_231x87.jpg?t=1777994187",
+   "metascore": "",
+   "platforms": {
+    "windows": true,
+    "mac": false,
+    "linux": false
+   },
+   "streamingvideo": false,
+   "controller_support": "full"
+  }
+ ]
+}

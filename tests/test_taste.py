@@ -145,3 +145,59 @@ def test_estado_weights_profile_and_anchors():
     backlog = make_backlog(("x", "X", "terminado"), ("y", "Y", "abandonado"), ("z", "Z", "pendiente"))
     scores = score_pending(games, playtime, backlog, p)
     assert scores["z"]["anchor_appid"] is None  # nunca «porque jugaste» algo que dejaste
+
+
+# --- juegos de fuera («¿me conviene?», #14) -------------------------------------------
+
+def outside_setup():
+    games = {
+        "1": make_game("Valheim", tags={"Supervivencia": 100, "Mundo abierto": 80, "Fabricación": 60}),
+        "2": make_game("Civ VI", tags={"Estrategia": 100, "Por turnos": 90}),
+        "3": make_game("Rust", tags={"Supervivencia": 100, "JcJ": 90}),
+        "4": make_game("Pendiente A", tags={"Estrategia": 100, "Por turnos": 50}),
+        "5": make_game("Pendiente B", tags={"Puzles": 100}),
+        "6": make_game("Pendiente C", tags={"Plataformas": 100}),
+    }
+    playtime = {"1": pt(200, 10), "2": pt(50, 400), "3": pt(30, 400)}
+    backlog = make_backlog(("1", "Valheim", "terminado"), ("2", "Civ VI", "jugando"),
+                           ("3", "Rust", "abandonado"), ("4", "Pendiente A", "pendiente"),
+                           ("5", "Pendiente B", "pendiente"), ("6", "Pendiente C", "pendiente"))
+    return games, playtime, backlog
+
+
+def assess(entry):
+    from taste import assess_outside
+    games, playtime, backlog = outside_setup()
+    return assess_outside(entry, games, playtime, backlog, TODAY)
+
+
+def test_outside_game_that_fits_says_why_and_by_which_game():
+    a = assess(make_game("Conan", tags={"Supervivencia": 100, "Mundo abierto": 90, "Fabricación": 70}))
+    assert a["fit"] == "bien"
+    assert a["anchor_name"] == "Valheim"
+    assert {"Supervivencia", "Mundo abierto"} <= set(a["matching"])
+    assert a["foreign"] == []
+
+
+def test_outside_game_that_does_not_fit_names_what_you_do_not_play():
+    a = assess(make_game("Tetris", tags={"Puzles de bloques": 100, "Arcade": 80}))
+    assert a["fit"] == "poco"
+    assert a["foreign"] == ["Puzles de bloques", "Arcade"]
+    assert a["anchor_name"] is None
+
+
+def test_outside_anchor_is_never_a_game_you_dropped():
+    a = assess(make_game("Otro", tags={"JcJ": 100, "Supervivencia": 50}))
+    assert a["anchor_name"] != "Rust"
+
+
+def test_outside_multiplayer_when_it_outranks_single_player():
+    mp = {"Supervivencia": 100, "Multijugador": 90, "Un jugador": 10}
+    assert assess(make_game("MP", tags=mp))["multiplayer"] is True
+    sp = {"Supervivencia": 100, "Un jugador": 95, "Multijugador": 20}
+    assert assess(make_game("SP", tags=sp))["multiplayer"] is False
+
+
+def test_outside_without_tags_cannot_be_assessed():
+    a = assess(make_game("Nuevo"))
+    assert a["fit"] is None and a["matching"] == [] and a["foreign"] == []

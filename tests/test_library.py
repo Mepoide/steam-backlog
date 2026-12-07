@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 import pytest
@@ -94,3 +95,20 @@ def test_dates_before_steam_are_unknown(tmp_path):
                      "acquired": "2009-11-13"}])
     lib = read_library(raw)["1"]
     assert lib["last_played"] is None and lib["acquired"] == date(2009, 11, 13)
+
+
+def test_read_playtime_merges_cache_without_writing_it(tmp_path):
+    from library import read_playtime
+    raw, cache = tmp_path / "raw.csv", tmp_path / "cache.json"
+    write_raw(raw, [{"appid": "1", "name": "A", "playtime_hours": "3", "last_played": "2026-01-02"}])
+    cache.write_text(json.dumps({"2": {"hours": 7.0, "last_played": ""}}), encoding="utf-8")
+    before = cache.read_text(encoding="utf-8")
+    pt = read_playtime(raw, cache)
+    assert pt["1"].hours == 3 and pt["1"].last_played == date(2026, 1, 2)
+    assert pt["2"].hours == 7
+    assert cache.read_text(encoding="utf-8") == before
+
+
+def test_read_playtime_without_export_is_empty(tmp_path):
+    from library import read_playtime
+    assert read_playtime(tmp_path / "no.csv", tmp_path / "no.json") == {}

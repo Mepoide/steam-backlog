@@ -1,6 +1,6 @@
-"""Fuentes de datos de Steam: tienda (géneros), IStoreBrowseService (tags con
-peso, reseñas, imágenes y fecha de salida), IWishlistService (lista de deseos) y
-HowLongToBeat (duración).
+"""Fuentes de datos de Steam: tienda (géneros y búsqueda por nombre),
+IStoreBrowseService (tags con peso, reseñas, imágenes y fecha de salida),
+IWishlistService (lista de deseos) y HowLongToBeat (duración).
 
 Los parse_* son puros (testeables con respuestas grabadas); los fetch_* hacen la
 petición HTTP respetando un intervalo mínimo por servicio.
@@ -20,6 +20,9 @@ STORE_URL = "https://store.steampowered.com/api/appdetails?appids={appid}&l=span
 ITEMS_URL = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json={q}"
 TAGLIST_URL = "https://api.steampowered.com/IStoreService/GetTagList/v1/?language=spanish"
 WISHLIST_URL = "https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid={steamid}"
+# Búsqueda por nombre de la tienda (no oficial, sin clave). IStoreQueryService no sirve para
+# esto: sin clave ignora el término y devuelve el catálogo entero.
+SEARCH_URL = "https://store.steampowered.com/api/storesearch/?term={term}&l=spanish&cc=ES"
 ITEMS_TAG_COUNT = 20
 ITEMS_BATCH = 50  # appids por petición de GetItems al pedir varias fichas a la vez
 ASSETS_CDN = "https://shared.akamai.steamstatic.com/store_item_assets/"
@@ -112,18 +115,22 @@ def parse_items(payload: dict, tag_names: dict[int, str]) -> dict:
         item = payload["response"]["store_items"][0]
     except (KeyError, IndexError, TypeError) as e:
         raise SourceError("GetItems inesperado") from e
-    out = {"tags": {}, "reviews_positive": None, "reviews_total": None, "images": {},
-           **parse_release({})}
     if item.get("success") != 1:
-        return out  # appid inexistente o retirado: no es un fallo reintentable
+        # appid inexistente o retirado: no es un fallo reintentable
+        return {"tags": {}, "reviews_positive": None, "reviews_total": None, "images": {},
+                **parse_release({})}
+    return _parse_item(item, tag_names)
+
+
+def _parse_item(item: dict, tag_names: dict[int, str]) -> dict:
+    """Tags con peso, reseñas, imágenes y salida de un item de GetItems que sí existe."""
+    tags = {}
     for t in item.get("tags") or []:
         name = tag_names.get(int(t["tagid"]))
         if name:
-            out["tags"][name] = int(t.get("weight", 0))
-    out.update(parse_reviews(item))
-    out["images"] = parse_assets(item)
-    out.update(parse_release(item))
-    return out
+            tags[name] = int(t.get("weight", 0))
+    return {"tags": tags, **parse_reviews(item), "images": parse_assets(item),
+            **parse_release(item)}
 
 
 def parse_reviews(item: dict) -> dict:
@@ -181,6 +188,35 @@ def parse_item_cards(payload: dict) -> dict[str, dict]:
                 **parse_release(item)}
         out[str(appid)] = card
     return out
+
+
+def parse_store_games(payload: dict, tag_names: dict[int, str]) -> dict[str, dict]:
+    """Ficha completa (nombre, tags, reseñas, imágenes y salida) de varios juegos por appid.
+
+    Es la de los juegos que no tienes ni tienes apuntados, para ver si te encajan: como no
+    están en games.json, hacen falta los tags. `dlc` marca los contenidos descargables, que
+    la búsqueda de la tienda mezcla con los juegos (GetItems: type 4 o con parent_appid).
+    """
+    try:
+        items = payload["response"]["store_items"]
+    except (KeyError, TypeError) as e:
+        raise SourceError("GetItems inesperado") from e
+    out = {}
+    for item in items or []:
+        appid = item.get("appid") or item.get("id")
+        if item.get("success") != 1 or not appid:
+            continue
+        dlc = item.get("type") == 4 or bool((item.get("related_items") or {}).get("parent_appid"))
+        out[str(appid)] = {"name": item.get("name") or "", **_parse_item(item, tag_names), "dlc": dlc}
+    return out
+
+
+def parse_store_search(payload: dict) -> list[dict]:
+    """Resultados de la búsqueda de la tienda, [{appid, name}], en el orden de Steam."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
+        raise SourceError("storesearch inesperado")
+    return [{"appid": str(i["id"]), "name": i.get("name") or ""}
+            for i in payload["items"] if i.get("id") is not None]
 
 
 def parse_wishlist(payload: dict) -> list[dict]:
@@ -247,6 +283,16 @@ def fetch_item_cards(appids) -> dict[str, dict]:
     for i in range(0, len(appids), ITEMS_BATCH):
         out.update(parse_item_cards(_get_json(items_url(appids[i:i + ITEMS_BATCH]), _STEAM_API)))
     return out
+
+
+def fetch_store_search(term: str) -> list[dict]:
+    return parse_store_search(_get_json(SEARCH_URL.format(term=urllib.parse.quote(term)), _STEAM_STORE))
+
+
+def fetch_store_games(appids) -> dict[str, dict]:
+    """Fichas completas de unos pocos juegos de fuera de la biblioteca (una petición)."""
+    appids = [str(a) for a in appids][:ITEMS_BATCH]
+    return parse_store_games(_get_json(items_url(appids), _STEAM_API), _tag_names()) if appids else {}
 
 
 def fetch_wishlist(steamid: str) -> list[dict]:

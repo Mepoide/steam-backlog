@@ -186,7 +186,9 @@ Llama siempre a UNA herramienta:
   (en la Steam Deck o el PC), espacio libre, logros, amigos, precios, o noticias y rumores de un
   juego («¿qué se dice del nuevo de The Expanse?»). «¿Tengo el X?», «¿lo tengo en la wishlist?» y
   «¿cuándo sale el nuevo de The Expanse?» son game_info: la lista de deseos y las fechas de
-  salida sí las ve.
+  salida sí las ve. «¿me conviene el X?» y «¿me gustaría el X?» son game_info aunque no lo
+  tenga: el bot lo busca en la tienda y lo compara con su gusto. «¿cuánto cuesta?» o «¿está de
+  oferta?» son limites.
 - set_filters para todo lo demás: qué jugar, recomendaciones, géneros, duraciones.
 Te doy la conversación reciente para entender el mensaje actual: «¿y de estrategia?» sigue
 recomendando; si el actual aclara o corrige el anterior («fecha de compra me refiero» tras
@@ -224,6 +226,21 @@ ellos: no afirmes nada (por ejemplo que van en Steam Deck o que ya han salido) q
 diga el listado. Si algún juego no encaja con lo pedido, dilo con naturalidad. No nombres
 ningún juego que no esté en la lista ni hables de lo que puedes o no puedes hacer. Sin
 listas ni formato."""
+
+VERDICT_SYSTEM = """Eres el bot de backlog de Steam de un jugador. Pregunta si le conviene un
+juego que no tiene. Debajo de tu frase ya van los datos en detalle (cuánto encaja, por qué tags,
+a qué juego suyo se parece, lo que no toca y el aviso de multijugador): no los repitas uno a
+uno. Da la conclusión en UNA frase corta y cercana (30 palabras como mucho), en español: el
+encaje ya está calculado con sus horas de juego, no lo cambies ni lo suavices. Si es
+multijugador, que la conclusión lo tenga en cuenta: de eso el bot sabe poco, porque sus horas
+no dicen con quién ni cómo juega. No añadas nada que no esté en los datos: ni cuánto ha
+jugado a algo, ni consejos de compra, precios, ofertas, duración o noticias, ni juegos que no
+aparezcan. Sin listas ni formato."""
+
+FIT_TEXT = {"bien": "encaja bien (se parece a su gusto más que dos de cada tres de sus pendientes)",
+            "a medias": "encaja a medias (como la mitad de sus pendientes)",
+            "poco": "encaja poco (se parece a su gusto menos que dos de cada tres de sus pendientes)",
+            None: "no se sabe: la tienda no da tags de este juego"}
 
 DECK_TEXT = {3: "verificado en Steam Deck", 2: "jugable en Steam Deck",
              1: "no compatible con Steam Deck", 0: "sin probar en Steam Deck"}
@@ -389,4 +406,29 @@ def write_intro(text: str, recs: list[Recommendation], client=None) -> str:
     out = "\n".join(l for l in out.splitlines() if not re.match(r"\s*([-*•]|\d+[.)])\s", l)).strip()
     if not out:
         raise LLMError(f"intro vacía (stop_reason={resp.stop_reason})")
+    return out
+
+
+def write_verdict(text: str, name: str, a: dict, client=None) -> str:
+    """Una o dos frases sobre si le conviene un juego de fuera, con lo que calculó
+    taste.assess_outside (el LLM no valora: lo cuenta)."""
+    facts = [f"Juego: {name} (no lo tiene ni lo tiene apuntado)",
+             f"Encaje con su gusto: {FIT_TEXT.get(a.get('fit'), FIT_TEXT[None])}"]
+    if a.get("anchor_name"):
+        shared = f" (comparten {', '.join(a['shared_tags'])})" if a.get("shared_tags") else ""
+        facts.append(f"Lo que más se le parece de lo que ha jugado: {a['anchor_name']}{shared}")
+    if a.get("matching"):
+        facts.append(f"Tags suyos que más pesan en su gusto: {', '.join(a['matching'])}")
+    if a.get("foreign"):
+        facts.append(f"Tags principales que apenas toca: {', '.join(a['foreign'])}")
+    if a.get("multiplayer"):
+        facts.append("Es sobre todo multijugador")
+    resp = _create(
+        client, "verdict", model=MODEL, max_tokens=1000, output_config={"effort": "low"},
+        system=VERDICT_SYSTEM,
+        messages=[{"role": "user", "content": f"Pregunta: {text}\n\n" + "\n".join(facts)}],
+    )
+    out = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if not out:
+        raise LLMError(f"veredicto vacío (stop_reason={resp.stop_reason})")
     return out

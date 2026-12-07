@@ -4,14 +4,18 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import date
 
 import git_sync
 import images
 import llm as llm_module
+import outside
+import taste
 import usage
 from config import BACKLOG_CSV, GAMES_JSON, PREFS_JSON, SCORES_JSON
-from library import (ESTADOS, atomic_write_json, read_backlog, read_library, read_wishlist,
-                     set_estado)
+from enrich_sources import SourceError
+from library import (ESTADOS, atomic_write_json, read_backlog, read_library, read_playtime,
+                     read_wishlist, set_estado)
 from recommender import (STARTED_HOURS, Filters, Recommendation, fold, netflix_rows, recommend,
                          top_tags)
 
@@ -149,8 +153,9 @@ def cmd_limites() -> Reply:
         "anuncie Steam, no lo que se cuente de él.\n\n"
         "Sí veo tu biblioteca (propia y familiar), tu lista de deseos con sus fechas de salida, "
         "tus horas y fechas, y de cada juego su duración, reseñas, tags, si va en Steam Deck y "
-        "si está en acceso anticipado. Prueba «¿el Solasta II va en la Deck?», «¿qué me sale "
-        "pronto?» o «algo corto para la Deck»."
+        "si está en acceso anticipado; y de un juego que no tienes, si encaja con tu gusto. "
+        "Prueba «¿el Solasta II va en la Deck?», «¿qué me sale pronto?», «algo corto para la "
+        "Deck» o «¿me conviene el Conan Exiles?»."
     )
 
 
@@ -399,8 +404,88 @@ def _lookup(store: Store, query: str, n: int = 3) -> tuple[str, list[dict]]:
     return "", []
 
 
+def _sure_lookup(store: Store, query: str) -> bool:
+    """¿Está seguro de qué juego tuyo es? Exacto, contenido o palabra a palabra; no vale el
+    último recurso para erratas, que ve «Hollow Knight» en «Hollow Knight Silksong»."""
+    wish = _wish_rows(store)
+    return any(f(rows, query) for rows in (store.backlog, wish)
+               for f in (_strict_matches, _token_matches))
+
+
 def _card(store: Store, kind: str, row: dict) -> str:
     return _detail(store, row) if kind == "backlog" else _wish_detail(store, row["appid"])
+
+
+OUTSIDE_FIT = {"bien": "Encaja bien con lo que juegas", "a medias": "Encaja a medias con lo que juegas",
+               "poco": "Encaja poco con lo que juegas"}
+MULTIPLAYER_NOTE = ("Es sobre todo multijugador: de eso sé poco. Tus horas no dicen con quién ni "
+                    "cómo juegas, y que te compense depende de eso.")
+
+
+def _outside_detail(appid: str, entry: dict, a: dict, verdict: str | None) -> str:
+    """Ficha de un juego que no tienes: qué es y cuánto encaja con tu gusto, y por qué."""
+    lines = [f"{entry.get('name') or appid} — 🛒 no lo tienes", verdict or ""]
+    if a["fit"] in OUTSIDE_FIT:
+        lines.append(OUTSIDE_FIT[a["fit"]] + (f" ({', '.join(a['matching'])})" if a["matching"] else ""))
+    else:
+        lines.append("No sé si te encaja: la tienda no da tags de este juego.")
+    if a["anchor_name"]:
+        shared = f" ({', '.join(a['shared_tags'])})" if a["shared_tags"] else ""
+        lines.append(f"Lo más parecido que has jugado: {a['anchor_name']}{shared}")
+    if a["foreign"]:
+        lines.append(f"Lo que apenas tocas: {', '.join(a['foreign'])}")
+    if a["multiplayer"]:
+        lines.append(MULTIPLAYER_NOTE)
+    release, deck = _release(entry), DECK_LABEL.get(entry.get("deck"))
+    lines += [_reviews_line(entry),
+              " · ".join(x for x in (release, f"Steam Deck: {deck}" if deck else "") if x)]
+    tags = sorted((entry.get("tags") or {}).items(), key=lambda kv: -kv[1])[:6]
+    if tags:
+        lines.append("Tags: " + ", ".join(t for t, _ in tags))
+    lines.append(f"https://store.steampowered.com/app/{appid}")
+    return "\n".join(l for l in lines if l)
+
+
+def cmd_fuera(store: Store, name: str, text: str, llm=llm_module, find=None,
+              playtime: dict | None = None, fallback=None) -> Reply:
+    """«¿Me conviene el X?» de un juego que no tienes ni tienes apuntado: lo busca en la
+    tienda y lo cruza con tu gusto (taste.assess_outside). Claude solo lo cuenta.
+
+    `fallback`: lo que se contesta si la tienda no lo tiene o no responde (el parecido por
+    erratas con algo tuyo). Si la tienda da un juego que sí tienes, sale tu ficha."""
+    try:
+        found = (find or outside.find)(name)
+    except SourceError as e:
+        log.warning("Tienda de Steam (búsqueda de «%s») falló: %s", name, e)
+        if fallback:
+            return fallback()
+        return Reply(f"No encuentro «{name}» en tu biblioteca ni en tu lista de deseos, y la "
+                     "tienda de Steam no me ha contestado: prueba en un rato.")
+    if found is None:
+        if fallback:
+            return fallback()
+        return Reply(f"No encuentro «{name}» en tu biblioteca, ni en tu lista de deseos, ni en la "
+                     "tienda de Steam.")
+    appid, entry = found
+    mine = next((("backlog", r) for r in store.backlog if r["appid"] == appid), None) or \
+        next((("deseos", r) for r in _wish_rows(store) if r["appid"] == appid), None)
+    if mine:
+        shown = [(appid, mine[1]["name"])]
+        return Reply(_card(store, *mine), shown=shown, photos=_photos(store, shown, numbered=False))
+    a = taste.assess_outside(entry, store.games, read_playtime() if playtime is None else playtime,
+                             store.backlog, date.today(),
+                             pending_sims=[s["sim"] for s in store.scores.values() if "sim" in s])
+    try:
+        verdict = llm.write_verdict(text, entry.get("name") or name, a)
+    except llm.LLMError as e:
+        log.warning("LLM (write_verdict) falló: %s", e)
+        verdict = None
+    log.info("Fuera de la biblioteca «%s» → %s %s (encaje %s, multijugador %s)", name, appid,
+             entry.get("name"), a["fit"], a["multiplayer"])
+    shown = [(appid, entry.get("name") or name)]
+    url = images.image_url(entry)
+    return Reply(_outside_detail(appid, entry, a, verdict), shown=shown,
+                 photos=[(url, shown[0][1])] if url else [])
 
 
 def cmd_juego(store: Store, args: str) -> Reply:
@@ -790,9 +875,10 @@ def _last_shown(history: list[dict] | None) -> list[tuple[str, str]]:
 
 
 def free_text(store: Store, text: str, llm=llm_module, history: list[dict] | None = None,
-              state: dict | None = None) -> Reply:
+              state: dict | None = None, find=None, playtime: dict | None = None) -> Reply:
     """Texto libre. `history`: turnos anteriores, [{"user": texto, "shown": [(appid, nombre)]}].
-    `state`: estado del chat (el repaso guarda ahí su progreso)."""
+    `state`: estado del chat (el repaso guarda ahí su progreso). `find` y `playtime`, para
+    los juegos que no tienes: la búsqueda en la tienda y tus horas (por defecto, las reales)."""
     args = (store.games, store.scores, store.backlog)
     if not store.scores:
         return Reply(NO_DATA)  # sin datos no merece la pena gastar una llamada
@@ -809,6 +895,13 @@ def free_text(store: Store, text: str, llm=llm_module, history: list[dict] | Non
                            + render(None, recs), recs)
     if request.kind == "game":
         log.info("Texto libre «%s» → fichas de %s", text, request.games)
+        # Un solo juego que no está seguro de que tengas: se mira en la tienda (#14). Si allí
+        # no está, vale el parecido por erratas con algo tuyo, como antes.
+        if len(request.games) == 1 and not _sure_lookup(store, request.games[0]):
+            name = request.games[0]
+            fuzzy = (lambda: cmd_juego(store, name)) if _lookup(store, name)[1] else None
+            return cmd_fuera(store, name, text, llm=llm, find=find, playtime=playtime,
+                             fallback=fuzzy)
         return cmd_juegos(store, request.games, _last_shown(history))
     if request.kind == "status":
         log.info("Texto libre «%s» → estados «%s»", text, request.game)
