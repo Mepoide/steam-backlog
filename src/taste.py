@@ -94,11 +94,35 @@ def quality(entry: dict) -> float:
     return (pos + PRIOR_POSITIVE * PRIOR_WEIGHT) / (total + PRIOR_WEIGHT)
 
 
+def _played(games: dict, playtime: dict[str, Playtime], backlog: list[dict],
+            idf: dict[str, float] | None) -> list[tuple[str, dict, float]]:
+    """(appid, vector, peso) de lo jugado que puede salir como «porque jugaste X»: nunca lo
+    que abandonaste o descartaste."""
+    disliked = {r["appid"] for r in backlog if ESTADO_WEIGHT.get(r["estado"], 1.0) < 0}
+    return [(a, tag_vector(games[a], idf=idf), math.log1p(p.hours))
+            for a, p in playtime.items() if p.hours > 0 and a in games and a not in disliked]
+
+
+def _anchor(appid: str | None, vec: dict, played: list, games: dict,
+            idf: dict[str, float] | None) -> tuple[str | None, list[str]]:
+    """El juego jugado que más se le parece (pesando las horas) y los dos tags que comparten."""
+    anchor, best = None, 0.0
+    for a, avec, w in played:
+        if a == appid:
+            continue
+        s = cosine(avec, vec) * w
+        if s > best:
+            anchor, best = a, s
+    if not anchor:
+        return None, []
+    avec = tag_vector(games[anchor], idf=idf)
+    common = sorted((t for t in vec if t in avec), key=lambda t: vec[t] * avec[t], reverse=True)
+    return anchor, common[:2]
+
+
 def score_pending(games: dict, playtime: dict[str, Playtime], backlog: list[dict],
                   profile: dict[str, float], idf: dict[str, float] | None = None) -> dict[str, dict]:
-    disliked = {r["appid"] for r in backlog if ESTADO_WEIGHT.get(r["estado"], 1.0) < 0}
-    played = [(a, tag_vector(games[a], idf=idf), math.log1p(p.hours))
-              for a, p in playtime.items() if p.hours > 0 and a in games and a not in disliked]
+    played = _played(games, playtime, backlog, idf)
     scores = {}
     for row in backlog:
         appid = row["appid"]
@@ -108,18 +132,7 @@ def score_pending(games: dict, playtime: dict[str, Playtime], backlog: list[dict
         vec = tag_vector(entry, idf=idf)
         sim, q = cosine(profile, vec), quality(entry)
 
-        anchor, best = None, 0.0
-        for a, avec, w in played:
-            if a == appid:
-                continue
-            s = cosine(avec, vec) * w
-            if s > best:
-                anchor, best = a, s
-        shared = []
-        if anchor:
-            avec = tag_vector(games[anchor], idf=idf)
-            common = sorted((t for t in vec if t in avec), key=lambda t: vec[t] * avec[t], reverse=True)
-            shared = common[:2]
+        anchor, shared = _anchor(appid, vec, played, games, idf)
         scores[appid] = {
             "score": W_SIM * sim + W_QUALITY * q, "sim": sim, "quality": q,
             "anchor_appid": anchor, "anchor_name": games[anchor]["name"] if anchor else None,
@@ -127,6 +140,58 @@ def score_pending(games: dict, playtime: dict[str, Playtime], backlog: list[dict
             "played_hours": playtime[appid].hours if appid in playtime else 0.0,
         }
     return scores
+
+
+# Tags de multijugador tal como los da la tienda en español.
+MULTI_TAGS = frozenset({"Multijugador", "Multijugador masivo", "MMORPG", "JcJ", "Cooperativos",
+                        "Cooperativos en línea", "Cooperativos locales", "Campañas cooperativas",
+                        "Multijugador local", "4 jugadores en modo local", "Multijugador asíncrono"})
+SINGLE_TAG = "Un jugador"
+FOREIGN_MAX = 0.02  # peso en tu perfil por debajo del cual un tag es «algo que no tocas»
+FOREIGN_TOP = 5  # de los tags principales del juego se miran estos
+
+
+def is_multiplayer(entry: dict) -> bool:
+    """Sobre todo multijugador: un tag de multijugador entre los 10 principales y por
+    delante de «Un jugador» (que muchos survival llevan también, más abajo)."""
+    top = [t for t, _ in sorted((entry.get("tags") or {}).items(), key=lambda kv: -kv[1])[:TOP_TAGS]]
+    multi = next((i for i, t in enumerate(top) if t in MULTI_TAGS), None)
+    return multi is not None and multi < (top.index(SINGLE_TAG) if SINGLE_TAG in top else len(top))
+
+
+def assess_outside(entry: dict, games: dict, playtime: dict[str, Playtime], backlog: list[dict],
+                   today: date, pending_sims: list[float] | None = None) -> dict:
+    """Cuánto encaja con tu gusto un juego que no tienes, y por qué. Determinista: el LLM
+    solo lo cuenta.
+
+    `fit` compara su parecido con tu perfil con el de tus pendientes: «bien» si se parece
+    más que dos de cada tres, «poco» si menos que uno de cada tres. `matching` son sus tags
+    que más pesan en tu perfil; `foreign`, sus tags principales que apenas tocas.
+    """
+    idf = idf_weights(games)
+    estados = {r["appid"]: r["estado"] for r in backlog}
+    profile = build_profile(games, playtime, today, idf=idf, estados=estados)
+    vec = tag_vector(entry, idf=idf)
+    out = {"sim": 0.0, "fit": None, "anchor_name": None, "shared_tags": [], "matching": [],
+           "foreign": [], "multiplayer": is_multiplayer(entry)}
+    if not vec or not profile:
+        return out
+    sim = cosine(profile, vec)
+    if pending_sims is None:
+        pending_sims = [s["sim"] for s in score_pending(games, playtime, backlog, profile, idf).values()]
+    share = sum(s < sim for s in pending_sims) / len(pending_sims) if pending_sims else None
+    anchor, shared = _anchor(None, vec, _played(games, playtime, backlog, idf), games, idf)
+    top = [t for t, _ in sorted(entry["tags"].items(), key=lambda kv: -kv[1])[:FOREIGN_TOP]] \
+        if entry.get("tags") else list(vec)[:FOREIGN_TOP]
+    out.update(
+        sim=sim,
+        fit=None if share is None else "bien" if share >= 2 / 3 else "a medias" if share >= 1 / 3 else "poco",
+        anchor_name=games[anchor]["name"] if anchor else None, shared_tags=shared,
+        matching=sorted((t for t in vec if profile.get(t, 0) > FOREIGN_MAX),
+                        key=lambda t: -vec[t] * profile[t])[:3],
+        foreign=[t for t in top if profile.get(t, 0) <= FOREIGN_MAX],
+    )
+    return out
 
 
 def refresh() -> tuple[int, int]:
