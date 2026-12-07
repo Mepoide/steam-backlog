@@ -295,3 +295,12 @@ def test_parse_system_sends_me_conviene_to_game_info_but_prices_to_limites():
     flat = " ".join(c.kwargs["system"].split())
     assert "«¿me conviene el X?» y «¿me gustaría el X?» son game_info aunque no lo tenga" in flat
     assert "«¿cuánto cuesta?» o «¿está de oferta?» son limites" in flat
+
+
+def test_write_verdict_asks_for_one_sentence_without_repeating_the_card():
+    from llm import write_verdict
+    c = FakeClient([SimpleNamespace(type="text", text="Ok.")])
+    write_verdict("x", "Rust", assessment(), client=c)
+    flat = " ".join(c.kwargs["system"].split())
+    assert "UNA frase" in flat and "no los repitas" in flat
+    assert "No añadas nada que no esté en los datos" in flat

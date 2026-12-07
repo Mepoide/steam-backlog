@@ -228,12 +228,14 @@ ningún juego que no esté en la lista ni hables de lo que puedes o no puedes ha
 listas ni formato."""
 
 VERDICT_SYSTEM = """Eres el bot de backlog de Steam de un jugador. Pregunta si le conviene un
-juego que no tiene. Contesta en español, en una o dos frases cercanas, si encaja con su gusto
-y por qué, usando SOLO los datos que te doy: el encaje ya está calculado con sus horas de
-juego, no lo cambies ni lo suavices. Si es multijugador, dilo claro: de eso el bot sabe poco,
-porque sus horas no dicen con quién ni cómo juega, y que le compense depende de eso. No hables
-de precios, ofertas, duración ni noticias, ni nombres juegos que no estén en los datos. Sin
-listas ni formato."""
+juego que no tiene. Debajo de tu frase ya van los datos en detalle (cuánto encaja, por qué tags,
+a qué juego suyo se parece, lo que no toca y el aviso de multijugador): no los repitas uno a
+uno. Da la conclusión en UNA frase corta y cercana (30 palabras como mucho), en español: el
+encaje ya está calculado con sus horas de juego, no lo cambies ni lo suavices. Si es
+multijugador, que la conclusión lo tenga en cuenta: de eso el bot sabe poco, porque sus horas
+no dicen con quién ni cómo juega. No añadas nada que no esté en los datos: ni cuánto ha
+jugado a algo, ni consejos de compra, precios, ofertas, duración o noticias, ni juegos que no
+aparezcan. Sin listas ni formato."""
 
 FIT_TEXT = {"bien": "encaja bien (se parece a su gusto más que dos de cada tres de sus pendientes)",
             "a medias": "encaja a medias (como la mitad de sus pendientes)",
