@@ -255,3 +255,35 @@ def test_parse_system_sends_the_wishlist_to_game_info_not_to_limites():
     assert ("«¿lo tengo en la wishlist?» y «¿cuándo sale el nuevo de The Expanse?» son game_info"
             in flat)
     assert "noticias y rumores de un juego" in flat  # eso sí sigue en «limites»
+
+
+def assessment(**kw):
+    return {"fit": "bien", "anchor_name": "Valheim", "shared_tags": ["Supervivencia"],
+            "matching": ["Supervivencia", "Mundo abierto"], "foreign": ["Desnudos"],
+            "multiplayer": False, **kw}
+
+
+def test_write_verdict_sees_the_facts():
+    from llm import write_verdict
+    c = FakeClient([SimpleNamespace(type="text", text="  Te encaja por la supervivencia.  ")])
+    out = write_verdict("¿me conviene el conan?", "Conan Exiles", assessment(), client=c)
+    assert out == "Te encaja por la supervivencia."
+    content = c.kwargs["messages"][0]["content"]
+    for fact in ("Conan Exiles", "encaja bien", "Valheim", "Mundo abierto", "Desnudos"):
+        assert fact in content
+
+
+def test_write_verdict_on_multiplayer_says_it_knows_little():
+    from llm import write_verdict
+    c = FakeClient([SimpleNamespace(type="text", text="Ok.")])
+    write_verdict("x", "Rust", assessment(multiplayer=True), client=c)
+    assert "multijugador" in c.kwargs["messages"][0]["content"]
+    assert "sabe poco" in c.kwargs["system"]
+
+
+def test_write_verdict_empty_raises_and_is_recorded_as_verdict():
+    import usage
+    from llm import write_verdict
+    with pytest.raises(LLMError):
+        write_verdict("x", "Rust", assessment(), client=FakeClient([SimpleNamespace(type="text", text=" ")]))
+    assert '"kind": "verdict"' in usage.PATH.read_text()

@@ -225,6 +225,19 @@ diga el listado. Si algún juego no encaja con lo pedido, dilo con naturalidad. 
 ningún juego que no esté en la lista ni hables de lo que puedes o no puedes hacer. Sin
 listas ni formato."""
 
+VERDICT_SYSTEM = """Eres el bot de backlog de Steam de un jugador. Pregunta si le conviene un
+juego que no tiene. Contesta en español, en una o dos frases cercanas, si encaja con su gusto
+y por qué, usando SOLO los datos que te doy: el encaje ya está calculado con sus horas de
+juego, no lo cambies ni lo suavices. Si es multijugador, dilo claro: de eso el bot sabe poco,
+porque sus horas no dicen con quién ni cómo juega, y que le compense depende de eso. No hables
+de precios, ofertas, duración ni noticias, ni nombres juegos que no estén en los datos. Sin
+listas ni formato."""
+
+FIT_TEXT = {"bien": "encaja bien (se parece a su gusto más que dos de cada tres de sus pendientes)",
+            "a medias": "encaja a medias (como la mitad de sus pendientes)",
+            "poco": "encaja poco (se parece a su gusto menos que dos de cada tres de sus pendientes)",
+            None: "no se sabe: la tienda no da tags de este juego"}
+
 DECK_TEXT = {3: "verificado en Steam Deck", 2: "jugable en Steam Deck",
              1: "no compatible con Steam Deck", 0: "sin probar en Steam Deck"}
 
@@ -389,4 +402,29 @@ def write_intro(text: str, recs: list[Recommendation], client=None) -> str:
     out = "\n".join(l for l in out.splitlines() if not re.match(r"\s*([-*•]|\d+[.)])\s", l)).strip()
     if not out:
         raise LLMError(f"intro vacía (stop_reason={resp.stop_reason})")
+    return out
+
+
+def write_verdict(text: str, name: str, a: dict, client=None) -> str:
+    """Una o dos frases sobre si le conviene un juego de fuera, con lo que calculó
+    taste.assess_outside (el LLM no valora: lo cuenta)."""
+    facts = [f"Juego: {name} (no lo tiene ni lo tiene apuntado)",
+             f"Encaje con su gusto: {FIT_TEXT.get(a.get('fit'), FIT_TEXT[None])}"]
+    if a.get("anchor_name"):
+        shared = f" (comparten {', '.join(a['shared_tags'])})" if a.get("shared_tags") else ""
+        facts.append(f"Lo que más se le parece de lo que ha jugado: {a['anchor_name']}{shared}")
+    if a.get("matching"):
+        facts.append(f"Tags suyos que más pesan en su gusto: {', '.join(a['matching'])}")
+    if a.get("foreign"):
+        facts.append(f"Tags principales que apenas toca: {', '.join(a['foreign'])}")
+    if a.get("multiplayer"):
+        facts.append("Es sobre todo multijugador")
+    resp = _create(
+        client, "verdict", model=MODEL, max_tokens=1000, output_config={"effort": "low"},
+        system=VERDICT_SYSTEM,
+        messages=[{"role": "user", "content": f"Pregunta: {text}\n\n" + "\n".join(facts)}],
+    )
+    out = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if not out:
+        raise LLMError(f"veredicto vacío (stop_reason={resp.stop_reason})")
     return out
