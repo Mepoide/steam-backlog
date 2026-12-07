@@ -13,7 +13,7 @@ from commands import (NO_DATA, Store, cmd_ayuda, cmd_buscar, cmd_coste, cmd_dese
                       parse_marks, parse_recomienda_args, plan_marks, render, review_step,
                       start_review, started_pending)
 from conftest import make_backlog, make_game
-from library import read_backlog, write_backlog
+from library import Playtime, read_backlog, write_backlog
 from recommender import Filters, Recommendation
 
 
@@ -167,7 +167,7 @@ def test_confirm_mark_missing_game(backlog_file):
 
 
 def fake_llm(filters=None, intro="Aquí tienes.", parse_error=False, intro_error=False, request=None,
-             seen=None):
+             seen=None, verdict="Te encaja.", verdict_error=False):
     def parse_request(text, known_tags, history=None):
         if seen is not None:
             seen.append(history)
@@ -180,8 +180,13 @@ def fake_llm(filters=None, intro="Aquí tienes.", parse_error=False, intro_error
             raise real_llm.LLMError("caído")
         return intro
 
+    def write_verdict(text, name, a):
+        if verdict_error:
+            raise real_llm.LLMError("caído")
+        return verdict
+
     return SimpleNamespace(parse_request=parse_request, write_intro=write_intro,
-                           LLMError=real_llm.LLMError)
+                           write_verdict=write_verdict, LLMError=real_llm.LLMError)
 
 
 def test_free_text_uses_llm_filters():
@@ -786,3 +791,75 @@ def test_juegos_prefers_what_was_just_shown():
     reply = cmd_juegos(s, ["Hades", "Nesis"], shown=[("6", "Hades II")])
     assert reply.text.startswith("Hades II — ⏳ pendiente")
     assert [n for _, n in reply.shown] == ["Hades II", "Nesis"]
+
+
+# --- «¿me conviene?» de un juego que no tienes (#14) ---------------------------------
+
+def conan(**tags):
+    entry = make_game("Conan Exiles Enhanced", tags=tags or {"Roguelike": 100, "Acción": 50},
+                      pos=790, total=1000)
+    entry.update(images={"header": "https://cdn/conan.jpg"}, deck=2, coming_soon=False,
+                 release_date="2018-05-08", release_note="", release_display="", dlc=False)
+    return entry
+
+
+def ask_outside(entry=None, found=True, error=None, **llm_kw):
+    asked = []
+
+    def find(name):
+        asked.append(name)
+        if error:
+            raise error
+        return ("440900", entry or conan()) if found else None
+
+    reply = free_text(store(), "¿me conviene el conan?", find=find,
+                      playtime={"6": Playtime(71.8, date(2026, 11, 8))},
+                      llm=fake_llm(request=real_llm.Request(kind="game", games=["Conan Exiles"]),
+                                   **llm_kw))
+    return reply, asked
+
+
+def test_outside_game_gets_a_store_card_with_a_verdict():
+    reply, asked = ask_outside()
+    assert asked == ["Conan Exiles"]
+    lines = reply.text.split("\n")
+    assert lines[0] == "Conan Exiles Enhanced — 🛒 no lo tienes"
+    assert lines[1] == "Te encaja."
+    assert "Encaja bien con lo que juegas (Roguelike" in reply.text
+    assert "Lo más parecido que has jugado: Hades II" in reply.text
+    assert "Reseñas: 79 % 👍 de 1000" in reply.text
+    assert reply.text.endswith("https://store.steampowered.com/app/440900")
+    assert reply.shown == [("440900", "Conan Exiles Enhanced")]
+    assert reply.photos == [("https://cdn/conan.jpg", "Conan Exiles Enhanced")]
+
+
+def test_outside_multiplayer_warns_that_it_knows_little():
+    reply, _ = ask_outside(conan(Supervivencia=100, Multijugador=90))
+    assert "Es sobre todo multijugador: de eso sé poco" in reply.text
+
+
+def test_outside_card_survives_a_failed_verdict():
+    reply, _ = ask_outside(verdict_error=True)
+    assert reply.text.split("\n")[1].startswith("Encaja bien con lo que juegas")
+
+
+def test_outside_not_in_the_store_either():
+    reply, _ = ask_outside(found=False)
+    assert reply.text == ("No encuentro «Conan Exiles» en tu biblioteca, ni en tu lista de deseos, "
+                          "ni en la tienda de Steam.")
+
+
+def test_outside_store_down_says_so():
+    from enrich_sources import SourceError
+    reply, _ = ask_outside(error=SourceError("HTTP 502"))
+    assert reply.text.startswith("No encuentro «Conan Exiles» en tu biblioteca ni en tu lista de deseos")
+    assert "la tienda de Steam no me ha contestado" in reply.text
+
+
+def test_owned_or_several_games_do_not_ask_the_store():
+    def find(name):
+        raise AssertionError("no debería buscar en la tienda")
+    free_text(store(), "¿me conviene el hades?", find=find,
+              llm=fake_llm(request=real_llm.Request(kind="game", games=["Hades II"])))
+    free_text(store(), "¿y estos?", find=find,
+              llm=fake_llm(request=real_llm.Request(kind="game", games=["Hades", "zzzz"])))
