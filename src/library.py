@@ -97,9 +97,7 @@ def read_wishlist(path=WISHLIST_JSON) -> dict[str, dict]:
     return {str(e["appid"]): e for e in entries if e.get("appid")}
 
 
-def load_playtime(raw_csv=RAW_CSV, cache_path=PLAYTIME_CACHE) -> dict[str, Playtime]:
-    """Horas por appid: el CSV actual manda; la caché conserva los juegos que
-    hayan desaparecido del export (p. ej. si caducó el token familiar)."""
+def _merged_playtime(raw_csv, cache_path) -> dict[str, dict]:
     cache_path = Path(cache_path)
     merged: dict[str, dict] = {}
     if cache_path.exists():
@@ -110,5 +108,23 @@ def load_playtime(raw_csv=RAW_CSV, cache_path=PLAYTIME_CACHE) -> dict[str, Playt
                 "hours": float(row.get("playtime_hours") or 0),
                 "last_played": row.get("last_played") or "",
             }
-    atomic_write_json(cache_path, merged)
+    return merged
+
+
+def _playtimes(merged: dict[str, dict]) -> dict[str, Playtime]:
     return {k: Playtime(v["hours"], _parse_date(v["last_played"])) for k, v in merged.items()}
+
+
+def load_playtime(raw_csv=RAW_CSV, cache_path=PLAYTIME_CACHE) -> dict[str, Playtime]:
+    """Horas por appid: el CSV actual manda; la caché conserva los juegos que
+    hayan desaparecido del export (p. ej. si caducó el token familiar)."""
+    merged = _merged_playtime(raw_csv, cache_path)
+    atomic_write_json(cache_path, merged)
+    return _playtimes(merged)
+
+
+def read_playtime(raw_csv=RAW_CSV, cache_path=PLAYTIME_CACHE) -> dict[str, Playtime]:
+    """Lo mismo que load_playtime pero sin tocar la caché, para el bot; {} sin export."""
+    if not Path(raw_csv).exists():
+        return {}
+    return _playtimes(_merged_playtime(raw_csv, cache_path))
