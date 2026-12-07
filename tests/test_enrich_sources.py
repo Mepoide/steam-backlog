@@ -160,3 +160,40 @@ def test_parse_assets_builds_cdn_urls():
     assert got["icon"] == ("https://shared.akamai.steamstatic.com/community_assets/images/apps/"
                            "1145360/8a3f.jpg")
     assert "hero" not in got and parse_assets({}) == {}
+
+
+def test_parse_store_search_keeps_steam_order():
+    from enrich_sources import parse_store_search
+    out = parse_store_search(load("storesearch_conan.json"))
+    assert out[:2] == [{"appid": "440900", "name": "Conan Exiles Enhanced"},
+                       {"appid": "1206200", "name": "Conan Exiles Enhanced: Isle of Siptah"}]
+
+
+def test_parse_store_search_no_results_and_bad_payload():
+    from enrich_sources import parse_store_search
+    assert parse_store_search({"total": 0, "items": []}) == []
+    with pytest.raises(SourceError):
+        parse_store_search({"error": "x"})
+
+
+def conan_tag_names():
+    """Nombre inventado para cada tag de la fixture: lo que se prueba es el reparto, no la traducción."""
+    items = load("items_conan.json")["response"]["store_items"]
+    return {int(t["tagid"]): f"tag{t['tagid']}" for i in items for t in i.get("tags") or []}
+
+
+def test_parse_store_games_full_entry_and_marks_dlc():
+    from enrich_sources import parse_store_games
+    out = parse_store_games(load("items_conan.json"), conan_tag_names())
+    base, dlc, beta = out["440900"], out["1206200"], out["931180"]
+    assert base["name"] == "Conan Exiles Enhanced" and base["dlc"] is False
+    assert len(base["tags"]) == 20 and base["reviews_total"] > 0
+    assert base["images"].get("header", "").startswith("https://")
+    assert dlc["dlc"] is True
+    assert beta["dlc"] is False  # la beta no es DLC: la descarta quien elige, por el nombre
+
+
+def test_parse_store_games_skips_missing_items():
+    from enrich_sources import parse_store_games
+    payload = {"response": {"store_items": [{"appid": 1, "success": 15}]}}
+    assert parse_store_games(payload, {}) == {}

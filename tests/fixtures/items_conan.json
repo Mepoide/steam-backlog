@@ -1,0 +1,563 @@
+{
+ "response": {
+  "store_items": [
+   {
+    "item_type": 0,
+    "id": 440900,
+    "success": 1,
+    "visible": true,
+    "name": "Conan Exiles Enhanced",
+    "store_url_path": "app/440900/Conan_Exiles_Enhanced",
+    "store_url_slug": "Conan_Exiles_Enhanced",
+    "appid": 440900,
+    "type": 0,
+    "content_descriptorids": [
+     1,
+     2,
+     5
+    ],
+    "tagids": [
+     1662,
+     1695,
+     6650,
+     1643,
+     1100689,
+     1702,
+     3859,
+     3810,
+     122,
+     128,
+     21,
+     19,
+     3843,
+     3834,
+     4182,
+     1685,
+     1684,
+     4667,
+     4345,
+     1775
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      30,
+      42,
+      43,
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 80565,
+      "percent_positive": 79,
+      "review_score": 6,
+      "review_score_label": "Mayormente positivas"
+     },
+     "summary_language_specific": {
+      "review_count": 2862,
+      "percent_positive": 86,
+      "review_score": 8,
+      "review_score_label": "Muy positivas"
+     }
+    },
+    "tags": [
+     {
+      "tagid": 1662,
+      "weight": 1076
+     },
+     {
+      "tagid": 1695,
+      "weight": 916
+     },
+     {
+      "tagid": 6650,
+      "weight": 763
+     },
+     {
+      "tagid": 1643,
+      "weight": 737
+     },
+     {
+      "tagid": 1100689,
+      "weight": 720
+     },
+     {
+      "tagid": 1702,
+      "weight": 652
+     },
+     {
+      "tagid": 3859,
+      "weight": 638
+     },
+     {
+      "tagid": 3810,
+      "weight": 487
+     },
+     {
+      "tagid": 122,
+      "weight": 474
+     },
+     {
+      "tagid": 128,
+      "weight": 392
+     },
+     {
+      "tagid": 21,
+      "weight": 377
+     },
+     {
+      "tagid": 19,
+      "weight": 367
+     },
+     {
+      "tagid": 3843,
+      "weight": 336
+     },
+     {
+      "tagid": 3834,
+      "weight": 317
+     },
+     {
+      "tagid": 4182,
+      "weight": 309
+     },
+     {
+      "tagid": 1685,
+      "weight": 299
+     },
+     {
+      "tagid": 1684,
+      "weight": 295
+     },
+     {
+      "tagid": 4667,
+      "weight": 294
+     },
+     {
+      "tagid": 4345,
+      "weight": 274
+     },
+     {
+      "tagid": 1775,
+      "weight": 267
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/440900/${FILENAME}?t=1794495825",
+     "main_capsule": "ec7e04d5cc86f977d06ed4739d7c41037126445c/capsule_616x353.jpg",
+     "main_capsule_2x": "ec7e04d5cc86f977d06ed4739d7c41037126445c/capsule_616x353_2x.jpg",
+     "small_capsule": "374a2283e9154beb85ba88850578e1cbf1d1c169/capsule_231x87.jpg",
+     "small_capsule_2x": "374a2283e9154beb85ba88850578e1cbf1d1c169/capsule_231x87_2x.jpg",
+     "header": "710f42dec831fa88bcf736d0715152822231505f/header.jpg",
+     "header_2x": "710f42dec831fa88bcf736d0715152822231505f/header_2x.jpg",
+     "page_background": "590b75c2d31761addeae81d7e098cdba1e784a8d/page_bg_v6.jpg",
+     "hero_capsule": "8fdad29330b89a4b32172a8e29f3ab6d904dd44e/hero_capsule.jpg",
+     "hero_capsule_2x": "8fdad29330b89a4b32172a8e29f3ab6d904dd44e/hero_capsule_2x.jpg",
+     "library_capsule": "7b2e5b564d767892759df72555a943332ef69071/library_capsule.jpg",
+     "library_capsule_2x": "7b2e5b564d767892759df72555a943332ef69071/library_capsule_2x.jpg",
+     "library_hero": "2cdea3e3a674492766a43b11b809e032f94dbc97/library_hero.jpg",
+     "library_hero_2x": "2cdea3e3a674492766a43b11b809e032f94dbc97/library_hero_2x.jpg",
+     "community_icon": "399859f8bdaeef066f14029d5f1910960545fbd9",
+     "page_background_path": "app/440900?t=1794495825",
+     "raw_page_background": "590b75c2d31761addeae81d7e098cdba1e784a8d/page_bg_raw.jpg",
+     "last_modified": 1794495825
+    },
+    "release": {
+     "steam_release_date": 1525776000,
+     "original_steam_release_date": 1485838800
+    },
+    "platforms": {
+     "windows": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 2,
+     "steam_os_compat_category": 2,
+     "steam_frame_compat_category": 1,
+     "steam_machine_compat_category": 2
+    },
+    "best_purchase_option": {
+     "packageid": 268409,
+     "purchase_option_name": "Conan Exiles Enhanced - Standard Edition",
+     "final_price_in_cents": "1999",
+     "original_price_in_cents": "3999",
+     "formatted_final_price": "19,99€",
+     "formatted_original_price": "39,99€",
+     "discount_pct": 50,
+     "active_discounts": [
+      {
+       "discount_amount": "2000",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1796666400
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 1,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 1206200,
+    "success": 1,
+    "visible": true,
+    "name": "Conan Exiles Enhanced: Isle of Siptah",
+    "store_url_path": "app/1206200/Conan_Exiles_Enhanced_Isle_of_Siptah",
+    "store_url_slug": "Conan_Exiles_Enhanced_Isle_of_Siptah",
+    "appid": 1206200,
+    "type": 4,
+    "related_items": {
+     "parent_appid": 440900
+    },
+    "content_descriptorids": [
+     1,
+     2,
+     5
+    ],
+    "tagids": [
+     21,
+     122,
+     128,
+     19,
+     599,
+     9,
+     4667,
+     4345,
+     6650,
+     1662,
+     1100689,
+     1695,
+     4747,
+     7332,
+     3859,
+     12095,
+     4182
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      22,
+      29,
+      30,
+      62
+     ],
+     "controller_categoryids": [
+      18
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 1429,
+      "percent_positive": 52,
+      "review_score": 5,
+      "review_score_label": "Variadas"
+     }
+    },
+    "tags": [
+     {
+      "tagid": 21,
+      "weight": 1496
+     },
+     {
+      "tagid": 122,
+      "weight": 1456
+     },
+     {
+      "tagid": 128,
+      "weight": 1456
+     },
+     {
+      "tagid": 19,
+      "weight": 1456
+     },
+     {
+      "tagid": 599,
+      "weight": 1433
+     },
+     {
+      "tagid": 9,
+      "weight": 1417
+     },
+     {
+      "tagid": 4667,
+      "weight": 229
+     },
+     {
+      "tagid": 4345,
+      "weight": 197
+     },
+     {
+      "tagid": 6650,
+      "weight": 174
+     },
+     {
+      "tagid": 1662,
+      "weight": 158
+     },
+     {
+      "tagid": 1100689,
+      "weight": 118
+     },
+     {
+      "tagid": 1695,
+      "weight": 79
+     },
+     {
+      "tagid": 4747,
+      "weight": 71
+     },
+     {
+      "tagid": 7332,
+      "weight": 71
+     },
+     {
+      "tagid": 3859,
+      "weight": 71
+     },
+     {
+      "tagid": 12095,
+      "weight": 63
+     },
+     {
+      "tagid": 4182,
+      "weight": 47
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/1206200/${FILENAME}?t=1783101408",
+     "main_capsule": "capsule_616x353.jpg",
+     "small_capsule": "capsule_231x87.jpg",
+     "header": "header.jpg",
+     "page_background": "page_bg_generated_v6b.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "page_background_path": "app/1206200?t=1783101408",
+     "raw_page_background": "page_bg_raw.jpg",
+     "last_modified": 1783101408
+    },
+    "release": {
+     "steam_release_date": 1622114561
+    },
+    "platforms": {
+     "windows": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    },
+    "best_purchase_option": {
+     "packageid": 583747,
+     "purchase_option_name": "Conan Exiles Enhanced: Isle of Siptah",
+     "final_price_in_cents": "1399",
+     "original_price_in_cents": "1999",
+     "formatted_final_price": "13,99€",
+     "formatted_original_price": "19,99€",
+     "discount_pct": 30,
+     "active_discounts": [
+      {
+       "discount_amount": "600",
+       "discount_description": "#discount_desc_preset_special",
+       "discount_end_date": 1796666400
+      }
+     ],
+     "user_can_purchase_as_gift": true,
+     "hide_discount_pct_for_compliance": false,
+     "included_game_count": 0,
+     "must_purchase_as_set": false,
+     "package_group": "default",
+     "price_cannot_be_displayed_as_discount": false
+    }
+   },
+   {
+    "item_type": 0,
+    "id": 931180,
+    "success": 1,
+    "visible": true,
+    "name": "Conan Exiles - Public Beta Client",
+    "store_url_path": "app/931180/Conan_Exiles_Public_Beta_Client",
+    "store_url_slug": "Conan_Exiles_Public_Beta_Client",
+    "appid": 931180,
+    "type": 0,
+    "content_descriptorids": [
+     1,
+     2,
+     5
+    ],
+    "tagids": [
+     1662,
+     1695,
+     1643,
+     1702,
+     122,
+     3859,
+     128,
+     3810,
+     19,
+     21,
+     3843,
+     3834,
+     1685,
+     4182,
+     1684,
+     599,
+     9,
+     1775,
+     4345,
+     4667
+    ],
+    "categories": {
+     "supported_player_categoryids": [
+      2,
+      1,
+      49,
+      36,
+      9,
+      38
+     ],
+     "feature_categoryids": [
+      62
+     ],
+     "controller_categoryids": [
+      28
+     ]
+    },
+    "reviews": {
+     "summary_filtered": {
+      "review_count": 39,
+      "percent_positive": 87,
+      "review_score": 7,
+      "review_score_label": "Positivas"
+     }
+    },
+    "tags": [
+     {
+      "tagid": 1662,
+      "weight": 827
+     },
+     {
+      "tagid": 1695,
+      "weight": 794
+     },
+     {
+      "tagid": 1643,
+      "weight": 771
+     },
+     {
+      "tagid": 1702,
+      "weight": 748
+     },
+     {
+      "tagid": 122,
+      "weight": 734
+     },
+     {
+      "tagid": 3859,
+      "weight": 720
+     },
+     {
+      "tagid": 128,
+      "weight": 692
+     },
+     {
+      "tagid": 3810,
+      "weight": 678
+     },
+     {
+      "tagid": 19,
+      "weight": 660
+     },
+     {
+      "tagid": 21,
+      "weight": 622
+     },
+     {
+      "tagid": 3843,
+      "weight": 474
+     },
+     {
+      "tagid": 3834,
+      "weight": 464
+     },
+     {
+      "tagid": 1685,
+      "weight": 404
+     },
+     {
+      "tagid": 4182,
+      "weight": 339
+     },
+     {
+      "tagid": 1684,
+      "weight": 269
+     },
+     {
+      "tagid": 599,
+      "weight": 213
+     },
+     {
+      "tagid": 9,
+      "weight": 204
+     },
+     {
+      "tagid": 1775,
+      "weight": 190
+     },
+     {
+      "tagid": 4345,
+      "weight": 92
+     },
+     {
+      "tagid": 4667,
+      "weight": 92
+     }
+    ],
+    "assets": {
+     "asset_url_format": "steam/apps/931180/${FILENAME}?t=1781883135",
+     "main_capsule": "capsule_616x353.jpg",
+     "small_capsule": "capsule_231x87.jpg",
+     "header": "header.jpg",
+     "hero_capsule": "hero_capsule.jpg",
+     "library_capsule": "7102ffcbee757d66d30127b24311461833942fe5/library_capsule.jpg",
+     "library_capsule_2x": "7102ffcbee757d66d30127b24311461833942fe5/library_capsule_2x.jpg",
+     "library_hero": "2cdea3e3a674492766a43b11b809e032f94dbc97/library_hero.jpg",
+     "library_hero_2x": "2cdea3e3a674492766a43b11b809e032f94dbc97/library_hero_2x.jpg",
+     "community_icon": "67a32c9bdd0738df619162c70bdebfe8a735abec",
+     "page_background_path": "app/931180?t=1781883135",
+     "last_modified": 1781883135
+    },
+    "release": {
+     "steam_release_date": 1542829980
+    },
+    "platforms": {
+     "windows": true,
+     "vr_support": {},
+     "steam_deck_compat_category": 0,
+     "steam_os_compat_category": 0,
+     "steam_frame_compat_category": 0,
+     "steam_machine_compat_category": 0
+    }
+   }
+  ]
+ }
+}
