@@ -142,8 +142,11 @@ Comandos:
   de la Deck». De la lista de deseos entiende «¿qué tengo apuntado?» y «¿qué me
   sale pronto?», y si preguntas por un juego que no tienes («¿cuándo sale el nuevo
   de The Expanse?», «¿lo tengo en la wishlist?») te contesta con su ficha de la
-  lista de deseos. Lo que Steam no comparte (qué tienes instalado, logros, espacio,
-  precios, noticias) te lo dice en vez de inventarlo. Claude nunca elige los juegos. Recuerda
+  lista de deseos. Y si preguntas por uno que no tienes ni tienes apuntado («¿me
+  conviene el Conan Exiles?»), lo busca en la tienda y te dice cuánto encaja con tu
+  gusto, por qué tags y a qué juego tuyo se parece. Si es multijugador, avisa de
+  que de eso sabe poco. Lo que Steam no comparte (qué tienes instalado, logros,
+  espacio, precios, noticias) te lo dice en vez de inventarlo. Claude nunca elige los juegos. Recuerda
   los 3 últimos turnos y los juegos que mostró en cada uno, así que entiende
   «¿y de estrategia?», «los dos últimos» o «márcalos».
 - No se recomiendan juegos con 2 h o más jugadas aunque sigan en «pendiente»
@@ -205,4 +208,5 @@ de las 06:00, ese cambio de estado puede perderse.
 Varias fuentes no son APIs oficiales y pueden cambiar o dejar de funcionar
 sin previo aviso: la biblioteca compartida (`IFamilyGroupsService`), los tags
 y reseñas (`IStoreBrowseService`, semidocumentada), la lista de deseos
-(`IWishlistService`) y HowLongToBeat.
+(`IWishlistService`), la búsqueda por nombre de la tienda (`storesearch`) y
+HowLongToBeat.
