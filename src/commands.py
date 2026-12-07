@@ -404,6 +404,14 @@ def _lookup(store: Store, query: str, n: int = 3) -> tuple[str, list[dict]]:
     return "", []
 
 
+def _sure_lookup(store: Store, query: str) -> bool:
+    """¿Está seguro de qué juego tuyo es? Exacto, contenido o palabra a palabra; no vale el
+    último recurso para erratas, que ve «Hollow Knight» en «Hollow Knight Silksong»."""
+    wish = _wish_rows(store)
+    return any(f(rows, query) for rows in (store.backlog, wish)
+               for f in (_strict_matches, _token_matches))
+
+
 def _card(store: Store, kind: str, row: dict) -> str:
     return _detail(store, row) if kind == "backlog" else _wish_detail(store, row["appid"])
 
@@ -439,19 +447,31 @@ def _outside_detail(appid: str, entry: dict, a: dict, verdict: str | None) -> st
 
 
 def cmd_fuera(store: Store, name: str, text: str, llm=llm_module, find=None,
-              playtime: dict | None = None) -> Reply:
+              playtime: dict | None = None, fallback=None) -> Reply:
     """«¿Me conviene el X?» de un juego que no tienes ni tienes apuntado: lo busca en la
-    tienda y lo cruza con tu gusto (taste.assess_outside). Claude solo lo cuenta."""
+    tienda y lo cruza con tu gusto (taste.assess_outside). Claude solo lo cuenta.
+
+    `fallback`: lo que se contesta si la tienda no lo tiene o no responde (el parecido por
+    erratas con algo tuyo). Si la tienda da un juego que sí tienes, sale tu ficha."""
     try:
         found = (find or outside.find)(name)
     except SourceError as e:
         log.warning("Tienda de Steam (búsqueda de «%s») falló: %s", name, e)
+        if fallback:
+            return fallback()
         return Reply(f"No encuentro «{name}» en tu biblioteca ni en tu lista de deseos, y la "
                      "tienda de Steam no me ha contestado: prueba en un rato.")
     if found is None:
+        if fallback:
+            return fallback()
         return Reply(f"No encuentro «{name}» en tu biblioteca, ni en tu lista de deseos, ni en la "
                      "tienda de Steam.")
     appid, entry = found
+    mine = next((("backlog", r) for r in store.backlog if r["appid"] == appid), None) or \
+        next((("deseos", r) for r in _wish_rows(store) if r["appid"] == appid), None)
+    if mine:
+        shown = [(appid, mine[1]["name"])]
+        return Reply(_card(store, *mine), shown=shown, photos=_photos(store, shown, numbered=False))
     a = taste.assess_outside(entry, store.games, read_playtime() if playtime is None else playtime,
                              store.backlog, date.today(),
                              pending_sims=[s["sim"] for s in store.scores.values() if "sim" in s])
@@ -875,9 +895,13 @@ def free_text(store: Store, text: str, llm=llm_module, history: list[dict] | Non
                            + render(None, recs), recs)
     if request.kind == "game":
         log.info("Texto libre «%s» → fichas de %s", text, request.games)
-        # Un solo juego que no tienes ni tienes apuntado: se mira en la tienda (#14).
-        if len(request.games) == 1 and not _lookup(store, request.games[0])[1]:
-            return cmd_fuera(store, request.games[0], text, llm=llm, find=find, playtime=playtime)
+        # Un solo juego que no está seguro de que tengas: se mira en la tienda (#14). Si allí
+        # no está, vale el parecido por erratas con algo tuyo, como antes.
+        if len(request.games) == 1 and not _sure_lookup(store, request.games[0]):
+            name = request.games[0]
+            fuzzy = (lambda: cmd_juego(store, name)) if _lookup(store, name)[1] else None
+            return cmd_fuera(store, name, text, llm=llm, find=find, playtime=playtime,
+                             fallback=fuzzy)
         return cmd_juegos(store, request.games, _last_shown(history))
     if request.kind == "status":
         log.info("Texto libre «%s» → estados «%s»", text, request.game)

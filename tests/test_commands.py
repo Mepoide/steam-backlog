@@ -867,3 +867,39 @@ def test_owned_or_several_games_do_not_ask_the_store():
 
 def test_limites_says_it_can_judge_a_game_you_do_not_have():
     assert "de un juego que no tienes, si encaja con tu gusto" in cmd_limites().text
+
+
+def ask_game(name, find):
+    return free_text(store(), f"¿me conviene el {name}?", find=find, playtime={},
+                     llm=fake_llm(request=real_llm.Request(kind="game", games=[name])))
+
+
+def test_a_typo_like_match_does_not_hide_a_store_game():
+    # «Hades Infinity» solo se parece a Hades II por la búsqueda para erratas: manda la tienda.
+    reply = ask_game("Hades Infinity", lambda n: ("999", conan()))
+    assert reply.text.startswith("Conan Exiles Enhanced — 🛒 no lo tienes")
+
+
+def test_typos_still_find_your_game_when_the_store_has_nothing():
+    reply = ask_game("Hades Infinity", lambda n: None)
+    assert reply.text.startswith("Hades II — ⏳ pendiente")
+
+
+def test_a_sure_match_does_not_ask_the_store():
+    def find(n):
+        raise AssertionError("no debería buscar en la tienda")
+    assert ask_game("selestre", find).text.startswith("Celeste — ⏳ pendiente")
+
+
+def test_typos_still_find_your_game_when_the_store_is_down():
+    from enrich_sources import SourceError
+
+    def down(n):
+        raise SourceError("HTTP 502")
+    assert ask_game("Hades Infinity", down).text.startswith("Hades II — ⏳ pendiente")
+
+
+def test_store_game_you_own_under_another_name_shows_your_card():
+    reply = ask_game("Celeste Classic", lambda n: ("8", conan()))
+    assert reply.text.startswith("Celeste — ⏳ pendiente")
+    assert "🛒" not in reply.text
