@@ -947,5 +947,6 @@ def test_deseos_upcoming_does_not_advertise_released_games():
     s = store()
     s.wishlist = big_wishlist(coming=18, released=7)
     text = cmd_deseos(s, upcoming=True).text
-    assert text.endswith("…y 3 más por salir: /deseos 25")
+    # /deseos 18 enseña justo los 18 por salir (van primero); 25 traería también los ya salidos
+    assert text.endswith("…y 3 más por salir: /deseos 18")
     assert "ya a la venta" not in text

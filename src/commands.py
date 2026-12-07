@@ -637,8 +637,9 @@ def cmd_deseos(store: Store, limit: int = WISHLIST_LIMIT, upcoming: bool = False
         blocks.append(title + "\n" + "\n".join(f"{i}. {_wish_line(e)}"
                                                for i, e in enumerate(entries, 1)))
         shown += [(e["appid"], e.get("name") or e["appid"]) for e in entries]
-    if note := _cut_note(len(store.wishlist), len(coming) - len(top_coming),
-                         len(out) - len(top_out), limit):
+    # Con «upcoming» basta con ver todo lo que está por salir, que /deseos <n> pone primero.
+    if note := _cut_note(len(coming) if upcoming else len(store.wishlist),
+                         len(coming) - len(top_coming), len(out) - len(top_out), limit):
         blocks.append(note)
     head = f"Tu lista de deseos ({len(store.wishlist)} juegos, {len(coming)} por salir)"
     return Reply(head + "\n\n" + "\n\n".join(blocks), shown=shown,
