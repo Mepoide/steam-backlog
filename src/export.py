@@ -48,7 +48,11 @@ def get(path, params):
         return json.load(r)
 
 
+# Solo es el destino de la redirección de jwt/refresh. Hasta diciembre de 2026 respondía
+# un JSON con el webapi_token; ahora enseña el historial de puntos (HTML), también en el
+# navegador. El token sale de la cookie steamLoginSecure que deja Steam por el camino.
 ASYNC_CONFIG = "https://store.steampowered.com/pointssummary/ajaxgetasyncconfig"
+STORE_DOMAIN = "store.steampowered.com"
 JWT_REFRESH = ("https://login.steampowered.com/jwt/refresh?redir="
                + urllib.parse.quote(ASYNC_CONFIG, safe=""))
 BROWSER_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -79,12 +83,27 @@ def refresh_token_expiry(cookie):
         return ""
 
 
-def fetch_async_config(cookie):
-    """Pide a Steam la configuración de la tienda con la cookie de refresco.
+def access_token(value):
+    """El JWT de acceso de una cookie `steamLoginSecure` («<steamid>%7C%7C<jwt>»),
+    pegada entera, decodificada o solo el JWT."""
+    return urllib.parse.unquote(value.strip()).rpartition("||")[2].strip()
 
-    Steam ve la cookie en `login.steampowered.com/jwt/refresh`, emite un
-    `steamLoginSecure` nuevo y redirige a la tienda, que ya responde el JSON con
-    el `webapi_token` del día. Es lo mismo que hace el navegador al entrar.
+
+def session_token(jar):
+    """El token de acceso de la tienda que deja Steam en `steamLoginSecure`, o ""."""
+    for c in jar:
+        if c.name == "steamLoginSecure" and c.domain.lstrip(".") == STORE_DOMAIN and c.value:
+            return access_token(c.value)
+    return ""
+
+
+def fetch_session_token(cookie):
+    """Entra en la tienda con la cookie de refresco, como el navegador, y devuelve el
+    token de acceso de la sesión.
+
+    `login.steampowered.com/jwt/refresh` ve la cookie y pasa por
+    `store.steampowered.com/login/settoken`, que deja un `steamLoginSecure` nuevo: su
+    JWT (aud «web:store», dura un día) lee la biblioteca familiar.
     """
     jar = http.cookiejar.CookieJar()
     jar.set_cookie(http.cookiejar.Cookie(
@@ -96,25 +115,22 @@ def fetch_async_config(cookie):
     req = urllib.request.Request(JWT_REFRESH, headers={"User-Agent": BROWSER_UA,
                                                        "Accept": "text/html,*/*"})
     with opener.open(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+        r.read()
+    return session_token(jar)
 
 
 def webapi_token(cookie, fetch=None):
-    """El `webapi_token` del día a partir de la cookie de refresco.
+    """El token de acceso del día a partir de la cookie de refresco.
 
-    Es el mismo token que se copia a mano de `ajaxgetasyncconfig`, así que la
+    Hace lo que antes se copiaba a mano de `ajaxgetasyncconfig`, así que la
     biblioteca familiar se lee igual que siempre. No vale
     `GenerateAccessTokenForApp`: rechaza con AccessDenied los tokens de
     audiencia «web», que son los del navegador.
     """
-    body = (fetch or fetch_async_config)(refresh_cookie(cookie))
-    try:
-        data = json.loads(body)
-    except ValueError:
-        raise RuntimeError("Steam no devolvió JSON: ¿caducó STEAM_REFRESH_TOKEN?") from None
-    token = (data.get("data") or {}).get("webapi_token", "")
+    token = (fetch or fetch_session_token)(refresh_cookie(cookie))
     if not token:
-        raise RuntimeError("Steam no devolvió webapi_token: ¿caducó STEAM_REFRESH_TOKEN?")
+        raise RuntimeError("Steam no abrió sesión con la cookie (sin steamLoginSecure): "
+                           "¿caducó STEAM_REFRESH_TOKEN?")
     return token
 
 
@@ -133,7 +149,7 @@ def shared_library_token(cookie, manual_token, exchange=None):
             error = f"{type(e).__name__}: {e}"
             print(f"  ⚠ No pude renovar el token con STEAM_REFRESH_TOKEN ({e}).")
     if manual_token:
-        return manual_token, "webapi", error
+        return access_token(manual_token), "webapi", error
     return "", "", error
 
 
