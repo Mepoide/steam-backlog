@@ -689,7 +689,8 @@ queda su editor, que es un DLC.
 | Fallo | Comportamiento |
 |---|---|
 | Caduca el token de la familiar (401) | El export conserva del export anterior los juegos compartidos y las fechas de compra, que solo da esa API. Las horas de los compartidos se quedan como estaban hasta renovar el token. `notify.py` avisa por Telegram con las instrucciones para renovarlo |
-| Caduca el `STEAM_REFRESH_TOKEN` (cada pocos meses) | Si hay `STEAM_WEBAPI_TOKEN` se usa ese y el aviso dice que el refresh token hay que renovarlo; si no, se degrada como en la fila anterior. El aviso lleva la cookie que hay que copiar, no el `webapi_token` |
+| Caduca el `STEAM_REFRESH_TOKEN` (cada pocos meses) | Si hay `STEAM_WEBAPI_TOKEN` se usa ese y el aviso dice que el refresh token caducó, con la fecha, y hay que renovarlo; si no, se degrada como en la fila anterior. El aviso lleva la cookie que hay que copiar, no el token manual |
+| Falla el `STEAM_REFRESH_TOKEN` aunque su fecha diga que vale | El export guarda la fecha (`refresh_expiry`) y adónde llevó Steam (URL sin query y título de la página). El aviso no dice «Caducó»: dice hasta cuándo vale, que Steam la ha rechazado (por un cierre de sesión, o porque Steam cambió algo, como el 8 de diciembre de 2026) y que se compruebe con `ops/steam_refresh_token.py` |
 | Falla la familiar con el token recién renovado | El aviso dice que el token está bien y que no hay que tocar nada: se reintenta mañana |
 | Una imagen no carga en Telegram | Se envía la respuesta sin imágenes |
 | Una fuente del enriquecimiento cae o devuelve 429 | La fuente queda en `missing` y se reintenta al día siguiente |
@@ -769,9 +770,6 @@ antes de cada entrega.
   Ya cambió una vez (diciembre de 2026, ver 3.1). Si vuelve a fallar, el
   `STEAM_WEBAPI_TOKEN` manual (la cookie `steamLoginSecure` de un día) sigue
   siendo el plan B, y el aviso de Telegram lo explica.
-- El aviso llama «Caducó» a cualquier fallo al renovar la cookie, aunque su fecha
-  diga que vale meses (así pasó el 8 de diciembre). Podría leer esa fecha y
-  decir qué devolvió Steam.
 - La lista de deseos solo se lee si «Detalles de juegos» del perfil está en
   Público; con el perfil cerrado Steam responde una lista vacía y no hay forma
   de distinguirlo de no tener nada apuntado (se avisa de las dos cosas a la vez).
