@@ -47,3 +47,30 @@ def test_send_posts_to_bot_api_and_survives_errors():
     def boom(url, data):
         raise OSError("sin red")
     assert send("hola", "123:ABC", "42", post=boom) is False
+
+
+# --- la fecha de la cookie (8 de diciembre de 2026: «Caducó» con la cookie vigente) ---------
+
+FALLO = "RuntimeError: Steam no abrió sesión con STEAM_REFRESH_TOKEN: acabó en https://x/ («Cuenta»)"
+
+
+def test_refresh_token_that_really_expired_says_when():
+    text = message_for({"shared_ok": False, "refresh_error": FALLO, "refresh_expiry": "2026-11-30"},
+                       today="2026-12-08")
+    assert text.startswith("⚠ Caducó STEAM_REFRESH_TOKEN el 2026-11-30")
+    assert "steamRefresh_steam" in text and "acabó en https://x/" in text
+
+
+def test_refresh_token_still_valid_is_not_called_expired():
+    text = message_for({"shared_ok": False, "refresh_error": FALLO, "refresh_expiry": "2027-06-06"},
+                       today="2026-12-08")
+    assert "Caducó" not in text and "caducó" not in text
+    assert "vale hasta el 2027-06-06" in text and "Steam la ha rechazado" in text
+    assert "ops/steam_refresh_token.py" in text and "acabó en https://x/" in text
+    assert "steamRefresh_steam" in text  # por si la revocó un cierre de sesión: cómo sacar otra
+
+
+def test_manual_token_saved_the_day_but_the_refresh_token_is_still_valid():
+    text = message_for({"shared_ok": True, "token_source": "webapi", "refresh_error": FALLO,
+                        "refresh_expiry": "2027-06-06"}, today="2026-12-08")
+    assert "Caducó" not in text and "vale hasta el 2027-06-06" in text
