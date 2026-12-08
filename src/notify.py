@@ -4,6 +4,8 @@
 Todos van de la biblioteca familiar, y distinguen de quién es la culpa:
 
 - caducó STEAM_REFRESH_TOKEN (dura meses): hay que renovarlo en el .env del Mac;
+- STEAM_REFRESH_TOKEN falla aunque su fecha diga que vale: Steam la ha rechazado (un
+  cierre de sesión la invalida) o ha cambiado algo, como el 8 de diciembre de 2026;
 - no hay refresh token y caducó STEAM_WEBAPI_TOKEN (dura ~24 h): lo de siempre;
 - el token está bien y Steam falló hoy: no hay nada que hacer.
 
@@ -39,22 +41,50 @@ TOKEN_HELP = ("⚠ Hoy no he podido leer la biblioteca familiar ({error}).\n"
               "Para no tener que hacerlo cada día, pon un STEAM_REFRESH_TOKEN (ver README).")
 REFRESH_EXPIRED = ("⚠ Caducó el token de la biblioteca familiar ({error}).\n"
                    + DEGRADED + "\n\n" + REFRESH_HELP)
-REFRESH_EXPIRED_BUT_OK = ("⚠ Caducó STEAM_REFRESH_TOKEN ({error}), pero hoy he leído la biblioteca "
-                          "familiar con el STEAM_WEBAPI_TOKEN manual, que dura ~24 h.\n\n"
+REFRESH_EXPIRED_ON = ("⚠ Caducó STEAM_REFRESH_TOKEN el {expiry} ({error}).\n"
+                      + DEGRADED + "\n\n" + REFRESH_HELP)
+# La cookie no ha caducado y aun así falla: el 8 de diciembre de 2026 era Steam, que cambió la
+# vía web, y el aviso decía «Caducó». Si la revocó un cierre de sesión, sí toca sacar otra.
+REJECTED_HELP = ("La cookie de STEAM_REFRESH_TOKEN vale hasta el {expiry}: no ha caducado, así "
+                 "que Steam la ha rechazado o ha cambiado algo. Compruébalo en el Mac con "
+                 ".venv/bin/python ops/steam_refresh_token.py. Si cerraste sesión en el navegador "
+                 "de donde la sacaste, Steam la habrá invalidado y toca sacar otra. " + REFRESH_HELP
+                 + " Si con una nueva sigue fallando, es cosa de Steam y hay que tocar el código.")
+REFRESH_REJECTED = ("⚠ No he podido renovar el token de la biblioteca familiar ({error}).\n"
+                    + DEGRADED + "\n\n" + REJECTED_HELP)
+REFRESH_EXPIRED_BUT_OK = ("⚠ Caducó STEAM_REFRESH_TOKEN{on} ({error}), pero hoy he leído la "
+                          "biblioteca familiar con el STEAM_WEBAPI_TOKEN manual, que dura ~24 h.\n\n"
                           + REFRESH_HELP)
+REFRESH_REJECTED_BUT_OK = ("⚠ No he podido renovar con STEAM_REFRESH_TOKEN ({error}). Hoy he leído "
+                           "la biblioteca familiar con el STEAM_WEBAPI_TOKEN manual, que dura ~24 h.\n\n"
+                           + REJECTED_HELP)
 STEAM_FAILED = ("⚠ Hoy no he podido leer la biblioteca familiar ({error}).\n"
                 + DEGRADED + "\n\n"
                 "El token está bien, así que no hace falta que toques nada: lo reintento mañana. "
                 "Si se repite varios días, Steam habrá cambiado algo.")
 
 
-def message_for(status: dict) -> str | None:
-    """El aviso que toca según el estado del export, o None si todo fue bien."""
+def message_for(status: dict, today: str | None = None) -> str | None:
+    """El aviso que toca según el estado del export, o None si todo fue bien.
+
+    Si la cookie de refresco falla, su fecha (`refresh_expiry`) dice si caducó de verdad
+    o si Steam la rechazó estando vigente; sin fecha, se da por caducada, como antes."""
+    today = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     refresh_error = status.get("refresh_error") or ""
+    expiry = status.get("refresh_expiry") or ""
+    valid = bool(expiry) and expiry > today
     if status.get("shared_ok", True):
         # El refresh token ya no vale, pero el manual ha salvado el día: conviene saberlo.
-        return REFRESH_EXPIRED_BUT_OK.format(error=refresh_error) if refresh_error else None
+        if not refresh_error:
+            return None
+        if valid:
+            return REFRESH_REJECTED_BUT_OK.format(error=refresh_error, expiry=expiry)
+        return REFRESH_EXPIRED_BUT_OK.format(error=refresh_error, on=f" el {expiry}" if expiry else "")
     if refresh_error:
+        if valid:
+            return REFRESH_REJECTED.format(error=refresh_error, expiry=expiry)
+        if expiry:
+            return REFRESH_EXPIRED_ON.format(error=refresh_error, expiry=expiry)
         return REFRESH_EXPIRED.format(error=refresh_error)
     if status.get("token_source") == "refresh":
         return STEAM_FAILED.format(error=status.get("shared_error") or "error desconocido")
