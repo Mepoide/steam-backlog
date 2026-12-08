@@ -119,7 +119,8 @@ Comandos:
 - `/deseos [n]`: tu lista de deseos. Primero lo que aún no ha salido, por fecha de
   salida, y luego lo que ya está a la venta, lo último apuntado primero. Las fechas
   van con la precisión que dé Steam («marzo de 2027», «Por confirmarse»), sin
-  inventarse el día.
+  inventarse el día. Muestra 15 juegos y dice cuántos se deja fuera; con `n` (hasta
+  30) enseña más.
 - `/marcar <juego> <estado>`: pide confirmación con botones, actualiza
   `backlog.csv` y hace commit + push.
 - `/repasar [nombre]`: va enseñando, uno a uno, los juegos que ya empezaste (≥ 2 h) y

@@ -903,3 +903,50 @@ def test_store_game_you_own_under_another_name_shows_your_card():
     reply = ask_game("Celeste Classic", lambda n: ("8", conan()))
     assert reply.text.startswith("Celeste — ⏳ pendiente")
     assert "🛒" not in reply.text
+
+
+def big_wishlist(coming: int, released: int):
+    def w(i, is_coming):
+        return wish(str(i), f"Juego {i}", coming=is_coming,
+                    note="Por confirmarse" if is_coming else "", pos=900, total=1000)
+    return {str(i): w(i, i <= coming) for i in range(1, coming + released + 1)}
+
+
+def test_deseos_says_what_it_cut_instead_of_dropping_a_section():
+    """Con 15+ por salir, «Ya a la venta» desaparecía entera y nada lo decía."""
+    s = store()
+    s.wishlist = big_wishlist(coming=18, released=7)
+    text = cmd_deseos(s).text
+    assert text.startswith("Tu lista de deseos (25 juegos, 18 por salir)")
+    assert "Ya a la venta:" not in text
+    assert text.endswith("…y 3 más por salir y 7 ya a la venta: /deseos 25")
+
+
+def test_deseos_cut_note_only_names_what_is_missing():
+    s = store()
+    s.wishlist = big_wishlist(coming=2, released=20)
+    assert cmd_deseos(s).text.endswith("…y 7 ya a la venta: /deseos 22")  # 2 + 13 caben
+    s.wishlist = big_wishlist(coming=20, released=0)
+    assert cmd_deseos(s).text.endswith("…y 5 más por salir: /deseos 20")
+
+
+def test_deseos_without_a_cut_says_nothing():
+    assert "…y" not in cmd_deseos(wish_store()).text
+
+
+def test_deseos_cut_note_does_not_suggest_a_limit_it_cannot_raise():
+    """Con más juegos que el tope de /deseos <n>, no se sugiere un número inútil."""
+    s = store()
+    s.wishlist = big_wishlist(coming=40, released=5)
+    text = cmd_deseos(s, limit=30).text
+    assert text.endswith("…y 10 más por salir y 5 ya a la venta.")
+    assert "/deseos" not in text
+
+
+def test_deseos_upcoming_does_not_advertise_released_games():
+    s = store()
+    s.wishlist = big_wishlist(coming=18, released=7)
+    text = cmd_deseos(s, upcoming=True).text
+    # /deseos 18 enseña justo los 18 por salir (van primero); 25 traería también los ya salidos
+    assert text.endswith("…y 3 más por salir: /deseos 18")
+    assert "ya a la venta" not in text
