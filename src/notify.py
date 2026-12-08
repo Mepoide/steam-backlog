@@ -33,8 +33,9 @@ REFRESH_HELP = ("Para renovarla: con la sesión de Steam iniciada en el navegado
 TOKEN_HELP = ("⚠ Hoy no he podido leer la biblioteca familiar ({error}).\n"
               + DEGRADED + "\n\n"
               "Para renovarlo: con la sesión de Steam iniciada en el navegador, abre "
-              "https://store.steampowered.com/pointssummary/ajaxgetasyncconfig, copia el valor de "
-              "«webapi_token» a STEAM_WEBAPI_TOKEN en el .env del Mac y ejecuta scripts/daily.sh.\n\n"
+              "store.steampowered.com y, en DevTools → Application → Cookies, copia el valor "
+              "entero de la cookie «steamLoginSecure» a STEAM_WEBAPI_TOKEN en el .env del Mac; "
+              "luego ejecuta scripts/daily.sh.\n\n"
               "Para no tener que hacerlo cada día, pon un STEAM_REFRESH_TOKEN (ver README).")
 REFRESH_EXPIRED = ("⚠ Caducó el token de la biblioteca familiar ({error}).\n"
                    + DEGRADED + "\n\n" + REFRESH_HELP)
