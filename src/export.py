@@ -22,6 +22,7 @@ import getpass
 import http.cookiejar
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.parse
@@ -115,8 +116,19 @@ def fetch_session_token(cookie):
     req = urllib.request.Request(JWT_REFRESH, headers={"User-Agent": BROWSER_UA,
                                                        "Accept": "text/html,*/*"})
     with opener.open(req, timeout=30) as r:
-        r.read()
-    return session_token(jar)
+        body, final = r.read().decode("utf-8", "replace"), r.geturl()
+    token = session_token(jar)
+    if not token:
+        raise RuntimeError(f"Steam no abrió sesión con STEAM_REFRESH_TOKEN: acabó en {landing(final, body)}")
+    return token
+
+
+def landing(url, body):
+    """Adónde llevó Steam y qué página era, para el aviso. Sin la query, que puede
+    llevar tokens."""
+    where = urllib.parse.urlsplit(url)._replace(query="", fragment="").geturl()
+    title = re.search(r"<title>(.*?)</title>", body, re.S | re.I)
+    return f"{where} («{title.group(1).strip()}»)" if title and title.group(1).strip() else where
 
 
 def webapi_token(cookie, fetch=None):
@@ -315,7 +327,8 @@ def main():
     with open(RAW_DIR / "export_status.json", "w", encoding="utf-8") as f:
         json.dump({"date": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "shared_ok": shared_ok,
                    "shared_error": shared_error, "token_source": token_source,
-                   "refresh_error": refresh_error}, f)
+                   "refresh_error": refresh_error,
+                   "refresh_expiry": refresh_token_expiry(refresh) if refresh else ""}, f)
 
     n_shared = sum(1 for r in rows if r["source"] == "compartido")
     print(f"\n✓ {len(rows)} juegos ({len(rows) - n_shared} propios, {n_shared} compartidos)")

@@ -191,6 +191,25 @@ def test_export_records_the_expired_refresh_token_for_the_telegram_notice(monkey
                         "STEAM_REFRESH_TOKEN": COOKIE_NAVEGADOR}, exchange=boom)
     assert status["shared_ok"] is False and status["token_source"] == ""
     assert "webapi_token" in status["refresh_error"]
+    # La fecha de la cookie va al estado: el aviso distingue «caducó» de «Steam la rechazó».
+    assert status["refresh_expiry"] == "2027-01-15"
+
+
+def test_export_without_refresh_token_has_no_expiry(monkeypatch, tmp_path):
+    export = _export_module(monkeypatch)
+    status = _run_main(export, monkeypatch, tmp_path,
+                       {"STEAM_API_KEY": "k", "STEAM_ID": "7656", "STEAM_WEBAPI_TOKEN": "t"})
+    assert status["refresh_expiry"] == ""
+
+
+def test_landing_says_where_steam_ended_without_the_query(monkeypatch):
+    """Lo que se ve al fallar: adónde llevó Steam y qué página era. Sin la query, que
+    puede llevar tokens (settoken, redir)."""
+    export = _export_module(monkeypatch)
+    url = "https://login.steampowered.com/login/?redir=x&token=SECRETO"
+    assert export.landing(url, "<html><title> Iniciar sesión </title>") == \
+        "https://login.steampowered.com/login/ («Iniciar sesión»)"
+    assert export.landing(url, "{}") == "https://login.steampowered.com/login/"
 
 
 def test_export_without_any_token_keeps_saying_so(monkeypatch, tmp_path):
