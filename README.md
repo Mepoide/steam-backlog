@@ -210,3 +210,7 @@ sin previo aviso: la biblioteca compartida (`IFamilyGroupsService`), los tags
 y reseñas (`IStoreBrowseService`, semidocumentada), la lista de deseos
 (`IWishlistService`), la búsqueda por nombre de la tienda (`storesearch`) y
 HowLongToBeat.
+
+## Licencia
+
+[MIT](LICENSE).
