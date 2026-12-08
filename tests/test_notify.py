@@ -8,7 +8,10 @@ def test_no_message_when_the_shared_library_worked():
 
 def test_message_about_the_manual_token_when_there_is_no_refresh_token():
     text = message_for({"shared_ok": False, "shared_error": "HTTP Error 401: Unauthorized"})
-    assert "HTTP Error 401" in text and "ajaxgetasyncconfig" in text and "STEAM_WEBAPI_TOKEN" in text
+    assert "HTTP Error 401" in text and "STEAM_WEBAPI_TOKEN" in text
+    # ajaxgetasyncconfig ya no da el token (dic. 2026): se copia la cookie de sesión de la tienda.
+    assert "steamLoginSecure" in text and "store.steampowered.com" in text
+    assert "ajaxgetasyncconfig" not in text
     assert "STEAM_REFRESH_TOKEN" in text  # y que se puede dejar de renovar a diario
 
 

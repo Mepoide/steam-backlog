@@ -304,8 +304,8 @@ sequenceDiagram
 - Los juegos propios salen de `IPlayerService/GetOwnedGames`, con horas
   exactas y última partida.
 - Los compartidos salen de `IFamilyGroupsService/GetSharedLibraryApps`, una API
-  no documentada que necesita un `webapi_token` de la tienda que caduca en unas
-  24 h. De ahí vienen el origen (`propio` o `compartido`), los dueños y la
+  no documentada que necesita un token de acceso de la tienda que caduca en
+  unas 24 h. De ahí vienen el origen (`propio` o `compartido`), los dueños y la
   **fecha de adquisición** (`rt_time_acquired`).
 - **El token de 24 h se renueva solo**, imitando lo que hace el navegador. En
   `STEAM_REFRESH_TOKEN` va la cookie `steamRefresh_steam` **entera** de
@@ -313,10 +313,16 @@ sequenceDiagram
   `steamLoginSecure`, que se le parece pero es un token de acceso corto). Al
   empezar, el export hace un `GET` a
   `login.steampowered.com/jwt/refresh?redir=…ajaxgetasyncconfig` mandando esa
-  cookie: Steam emite un `steamLoginSecure` nuevo y redirige a la tienda, que
-  responde el JSON con el `webapi_token` del día — **el mismo** que se copiaba a
-  mano, así que `shared_games()` no cambia. Se sigue con un `CookieJar` de la
-  librería estándar y un User-Agent de navegador.
+  cookie. Steam pasa por `store.steampowered.com/login/settoken`, que deja un
+  `steamLoginSecure` nuevo, y el token del día es **el JWT de esa cookie**
+  (`aud` «web:store», dura un día): `shared_games()` no cambia. Se sigue con un
+  `CookieJar` de la librería estándar y un User-Agent de navegador.
+- **Hasta diciembre de 2026 el token salía de otra parte:** del JSON de
+  `ajaxgetasyncconfig` (`webapi_token`), al final de la redirección. El 8 de
+  diciembre esa URL pasó a enseñar el historial de puntos en HTML, también en el
+  navegador, y el job dejó de renovar. El aviso dijo «Caducó» aunque la cookie
+  valía hasta 2027-06-06. Diagnosticado en el Mac: las cookies llegaban bien a
+  la tienda, y el JWT de `steamLoginSecure` leyó la familiar (400 apps).
 - **Lo que no funciona, y por qué.** `IAuthenticationService/GenerateAccessTokenForApp`
   (el camino de ASF y SteamKit) devuelve `x-eresult: 15` (AccessDenied) con esta
   cookie: su `aud` es `["web","renew","derive"]` y ese endpoint solo acepta
@@ -737,8 +743,9 @@ queda su editor, que es un DLC.
   inyectadas, para comprobar que el token del día sale de la cookie (entera y
   codificada) y que `export_status.json` dice de dónde vino. El canje contra
   Steam no se prueba en `pytest` (no hay red), pero **sí está comprobado contra
-  la API real** desde el Mac: devolvió el `webapi_token` y leyó 399 apps de la
-  familia. `ops/steam_refresh_token.py` repite esa comprobación cuando haga
+  la API real** desde el Mac: en noviembre de 2026 devolvió el `webapi_token` y
+  leyó 399 apps de la familia; el 8 de diciembre, ya con `steamLoginSecure`,
+  400. `ops/steam_refresh_token.py` repite esa comprobación cuando haga
   falta.
 
 La calidad de las recomendaciones se revisa con conversaciones reales. El log
@@ -757,10 +764,14 @@ antes de cada entrega.
   meses (el bot avisa). Queda pendiente avisar unos días **antes** de que
   caduque en vez de el día que falla: la fecha ya se lee del JWT, solo falta
   compararla en `notify.py`.
-- La vía web depende de dos URLs no documentadas (`jwt/refresh` y
-  `ajaxgetasyncconfig`) y de que Steam no pida verificación de navegador. Si un
-  día deja de funcionar, el `STEAM_WEBAPI_TOKEN` manual sigue siendo el plan B y
-  el aviso de Telegram lo explica.
+- La vía web depende de cosas no documentadas: `jwt/refresh`, que deje
+  `steamLoginSecure` en la tienda y que Steam no pida verificación de navegador.
+  Ya cambió una vez (diciembre de 2026, ver 3.1). Si vuelve a fallar, el
+  `STEAM_WEBAPI_TOKEN` manual (la cookie `steamLoginSecure` de un día) sigue
+  siendo el plan B, y el aviso de Telegram lo explica.
+- El aviso llama «Caducó» a cualquier fallo al renovar la cookie, aunque su fecha
+  diga que vale meses (así pasó el 8 de diciembre). Podría leer esa fecha y
+  decir qué devolvió Steam.
 - La lista de deseos solo se lee si «Detalles de juegos» del perfil está en
   Público; con el perfil cerrado Steam responde una lista vacía y no hay forma
   de distinguirlo de no tener nada apuntado (se avisa de las dos cosas a la vez).

@@ -39,7 +39,7 @@ resto necesita el venv. Ejecuta siempre desde la raíz del repo.
   completa, no se recorta). Si no aparece, cierra sesión en Steam y vuelve a
   entrar marcando «recordar». **Ojo:** en `store.` y en `help.` esa cookie no
   está; la que hay allí es `steamLoginSecure`, que tiene la misma pinta pero es
-  un token de acceso corto y no sirve para esto.
+  un token de acceso de un día: no sirve aquí (sí como `STEAM_WEBAPI_TOKEN`).
   Compruébalo antes de dejarlo al job diario, que te dirá también cuándo caduca:
 
   ```bash
@@ -48,8 +48,11 @@ resto necesita el venv. Ejecuta siempre desde la raíz del repo.
 
 - `STEAM_WEBAPI_TOKEN` (alternativa manual al anterior, y respaldo si falla):
   con la sesión de Steam iniciada en el navegador abre
-  <https://store.steampowered.com/pointssummary/ajaxgetasyncconfig> y copia
-  el valor de `webapi_token`. **Caduca en ~24 h**: si caduca, el export sigue
+  <https://store.steampowered.com> → DevTools → Application → Cookies → origen
+  `store.steampowered.com` y copia entero el valor de `steamLoginSecure` (el
+  export se queda con lo que va detrás de `%7C%7C`). Antes salía de
+  `ajaxgetasyncconfig`, que desde diciembre de 2026 ya no lo da.
+  **Caduca en ~24 h**: si caduca, el export sigue
   solo con la biblioteca propia y el perfil conserva las últimas horas
   conocidas de los juegos compartidos. Renuévalo cuando quieras refrescarlas.
 - `ANTHROPIC_API_KEY`: para el texto libre del bot (Claude Haiku 5.5, unos

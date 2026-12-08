@@ -60,23 +60,58 @@ def test_refresh_token_expiry_reads_the_date_from_the_cookie(monkeypatch):
     assert export.refresh_token_expiry("") == ""
 
 
-def test_webapi_token_sale_de_ajaxgetasyncconfig(monkeypatch):
-    """La cookie se canjea por el mismo webapi_token que se copia hoy a mano."""
+def test_webapi_token_es_el_de_la_sesion_de_la_tienda(monkeypatch):
+    """La cookie de refresco se canjea por el token de acceso de la tienda del día."""
     export = _export_module(monkeypatch)
     seen = []
 
     def fake_fetch(cookie):
         seen.append(cookie)
-        return '{"data": {"webapi_token": "token-del-dia"}, "success": 1}'
+        return "token-del-dia"
 
     assert export.webapi_token(COOKIE_DECODIFICADA, fetch=fake_fetch) == "token-del-dia"
     assert seen == [COOKIE_NAVEGADOR]  # entera y codificada, no solo el JWT
 
 
-def test_webapi_token_falla_claro_si_steam_no_lo_da(monkeypatch):
+def test_webapi_token_falla_claro_si_steam_no_da_sesion(monkeypatch):
     export = _export_module(monkeypatch)
     with pytest.raises(RuntimeError, match="STEAM_REFRESH_TOKEN"):
-        export.webapi_token(COOKIE_NAVEGADOR, fetch=lambda cookie: '{"success": 2}')
+        export.webapi_token(COOKIE_NAVEGADOR, fetch=lambda cookie: "")
+
+
+def jar_con(*cookies):
+    import http.cookiejar
+    jar = http.cookiejar.CookieJar()
+    for name, value, domain in cookies:
+        jar.set_cookie(http.cookiejar.Cookie(0, name, value, None, False, domain, True, False,
+                                             "/", True, True, None, False, None, None, {}, False))
+    return jar
+
+
+def test_session_token_sale_de_steamLoginSecure_de_la_tienda(monkeypatch):
+    """Diciembre de 2026: ajaxgetasyncconfig ya no da JSON (enseña el historial de puntos).
+    El token sale de la cookie de sesión que deja Steam al renovar: lee la familiar."""
+    export = _export_module(monkeypatch)
+    jar = jar_con(("steamLoginSecure", "otro", "help.steampowered.com"),
+                  ("steamLoginSecure", f"76561198000000000%7C%7C{COOKIE_JWT}", "store.steampowered.com"),
+                  ("sessionid", "abc", "store.steampowered.com"))
+    assert export.session_token(jar) == COOKIE_JWT
+    assert export.session_token(jar_con(("sessionid", "abc", "store.steampowered.com"))) == ""
+
+
+def test_access_token_acepta_la_cookie_entera_o_solo_el_jwt(monkeypatch):
+    export = _export_module(monkeypatch)
+    for pegado in (f"76561198000000000%7C%7C{COOKIE_JWT}", f"76561198000000000||{COOKIE_JWT}",
+                   f"  {COOKIE_JWT}\n"):
+        assert export.access_token(pegado) == COOKIE_JWT
+    assert export.access_token("") == ""
+
+
+def test_el_token_manual_admite_steamLoginSecure_entera(monkeypatch):
+    """STEAM_WEBAPI_TOKEN se copia ahora de la cookie steamLoginSecure, tal cual."""
+    export = _export_module(monkeypatch)
+    token, source, _ = export.shared_library_token("", f"76561198000000000%7C%7C{COOKIE_JWT}")
+    assert (token, source) == (COOKIE_JWT, "webapi")
 
 
 def test_shared_library_token_prefers_the_refresh_token(monkeypatch):
